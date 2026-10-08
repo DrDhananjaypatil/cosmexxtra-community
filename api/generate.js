@@ -64,7 +64,7 @@ CRITICAL RULES:
 4. Avoid abstract textbook trivia — focus on chair-side decisions.
 5. Use Indian patient context — Fitzpatrick III–V skin, common South Asian aesthetic concerns.
 6. The 3 options must all be PLAUSIBLE clinical actions.
-7. The explanation must include why the correct answer is right, why the others are not, and a "Clinical pearl" takeaway.
+7. The explanation must include why the correct answer is right, why the others are not, and a "Clinical pearl" takeaway. NEVER refer to options by letter or number (no "Option A", "option B", "(C)", "the first option"). Always refer to each option by its content (e.g. "the HA filler plus PLLA combination"), because the options are shuffled after you write.
 8. IMPORTANT — VARY THE CORRECT ANSWER POSITION. The correct option should appear at index 0, 1, or 2 with roughly equal frequency over time. Do NOT default to placing the correct answer first. Decide naturally based on what makes the best question, then ORDER the options so the correct one is sometimes first, sometimes second, sometimes third.
 9. CONSISTENCY CHECK — if the scenario states an explicit constraint or preference (e.g. "non-invasive," "no injectables," "minimal downtime," "budget-conscious," "avoid lasers," "breastfeeding," "pregnant"), the correct answer MUST actually satisfy that constraint, and at least one of the three options must be a genuinely valid choice under it. Do not write a scenario that asks for a non-invasive option and then mark an injectable procedure (fillers, polynucleotides, mesotherapy, biostimulators, threads) as correct — injectable/needle-based procedures are NOT non-invasive, regardless of how minimal the needle gauge is. If you cannot construct a scenario where the constraint and the correct answer are consistent, choose a different topic or drop the constraining phrase from the scenario entirely.
 
@@ -87,7 +87,7 @@ Return ONLY this exact JSON (no markdown, no extra text). Replace ALL values —
 // option lands after shuffling.
 function shuffleOptions(options, correctIndex) {
   // Preserve which option was correct using a tag
-  const tagged = options.map((opt, i) => ({ opt, wasCorrect: i === correctIndex }));
+  const tagged = options.map((opt, i) => ({ opt, origIdx: i, wasCorrect: i === correctIndex }));
   // Fisher-Yates shuffle
   for (let i = tagged.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -95,7 +95,23 @@ function shuffleOptions(options, correctIndex) {
   }
   const newOptions = tagged.map(t => t.opt);
   const newCorrectIndex = tagged.findIndex(t => t.wasCorrect);
-  return { options: newOptions, correctIndex: newCorrectIndex };
+  return { options: newOptions, correctIndex: newCorrectIndex, order: tagged.map(t => t.origIdx) };
+}
+
+// ═══ EXPLANATION LETTER REMAP ═══
+// The AI writes the explanation using the ORIGINAL option order ("Option B is correct...").
+// After we shuffle, those letters would point at the wrong options. This rewrites
+// "Option A/B/C", "Options A and C", "(A)" etc. to the NEW letters.
+function remapExplanation(expl, order) {
+  if (!expl || !order) return expl || "";
+  const L = "ABCDEFG";
+  const oldToNew = {};
+  order.forEach((oldIdx, newIdx) => { oldToNew[L[oldIdx]] = L[newIdx]; });
+  const fixLetters = (s) => s.replace(/[A-G]/g, (c) => oldToNew[c] || c);
+  return expl
+    .replace(/\b(options?|choices?|answers?)(\s+)((?:\(?[A-G]\)?(?:\s*(?:,|and|&|or|\/)\s*)?)+)(?![a-z])/gi,
+      (m, w, sp, letters) => w + sp + fixLetters(letters))
+    .replace(/\(([A-G])\)/g, (m, c) => "(" + (oldToNew[c] || c) + ")");
 }
 
 // ═══ MAIN HANDLER ═══
@@ -202,7 +218,7 @@ export default async function handler(req, res) {
         question: parsed.question,
         opts: shuffled.options,
         ci: shuffled.correctIndex,
-        expl: parsed.explanation || "",
+        expl: remapExplanation(parsed.explanation || "", shuffled.order),
       },
     });
   } catch (err) {

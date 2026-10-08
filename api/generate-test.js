@@ -4,14 +4,30 @@
 
 // Fisher-Yates shuffle for options (avoids AI's tendency to always place correct answer first)
 function shuffleOptions(options, correctIndex) {
-  const tagged = options.map((opt, i) => ({ opt, wasCorrect: i === correctIndex }));
+  const tagged = options.map((opt, i) => ({ opt, origIdx: i, wasCorrect: i === correctIndex }));
   for (let i = tagged.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
   }
   const newOptions = tagged.map(t => t.opt);
   const newCorrectIndex = tagged.findIndex(t => t.wasCorrect);
-  return { options: newOptions, correctIndex: newCorrectIndex };
+  return { options: newOptions, correctIndex: newCorrectIndex, order: tagged.map(t => t.origIdx) };
+}
+
+// ═══ EXPLANATION LETTER REMAP ═══
+// The AI writes the explanation using the ORIGINAL option order ("Option B is correct...").
+// After we shuffle, those letters would point at the wrong options. This rewrites
+// "Option A/B/C", "Options A and C", "(A)" etc. to the NEW letters.
+function remapExplanation(expl, order) {
+  if (!expl || !order) return expl || "";
+  const L = "ABCDEFG";
+  const oldToNew = {};
+  order.forEach((oldIdx, newIdx) => { oldToNew[L[oldIdx]] = L[newIdx]; });
+  const fixLetters = (s) => s.replace(/[A-G]/g, (c) => oldToNew[c] || c);
+  return expl
+    .replace(/\b(options?|choices?|answers?)(\s+)((?:\(?[A-G]\)?(?:\s*(?:,|and|&|or|\/)\s*)?)+)(?![a-z])/gi,
+      (m, w, sp, letters) => w + sp + fixLetters(letters))
+    .replace(/\(([A-G])\)/g, (m, c) => "(" + (oldToNew[c] || c) + ")");
 }
 
 function buildPrompt(topic, difficulty) {
@@ -34,7 +50,7 @@ CRITICAL RULES:
 4. All 4 options must be clinically reasonable — no obvious junk distractors.
 5. VARY the correctIndex across questions — spread the correct answer across positions 0, 1, 2, 3 roughly evenly across the 15 questions. Never put the correct answer at index 0 for all questions.
 6. CONSISTENCY: if a scenario states an explicit constraint (non-invasive, pregnant, breastfeeding, budget-conscious, etc.), the correct answer must respect it.
-7. Explanation includes why the correct answer is right, why the others aren't, and a brief clinical pearl.
+7. Explanation includes why the correct answer is right, why the others aren't, and a brief clinical pearl. NEVER refer to options by letter or number (no "Option A", "(C)", "the first option") — refer to each option by its content, because options are shuffled after you write.
 8. Cover DIFFERENT sub-areas within the topic across the 15 questions — do not cluster all questions on one narrow aspect.
 
 Return ONLY this exact JSON (no markdown, no extra text):
@@ -45,7 +61,7 @@ Return ONLY this exact JSON (no markdown, no extra text):
     {
       "scenario": "Optional short scenario, or empty string",
       "question": "The question being asked",
-      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "options": ["First plausible option", "Second plausible option", "Third plausible option", "Fourth plausible option"],
       "correctIndex": 0,
       "explanation": "<p>Why the correct answer is right.</p><p>Why the others aren't.</p><p><b>Clinical pearl:</b> A practical takeaway.</p>",
       "subArea": "A short label for the sub-area this question covers (e.g. 'Complications', 'Technique', 'Dosing', 'Indications')"
@@ -117,7 +133,7 @@ export default async function handler(req, res) {
         question: q.question,
         options: shuffled.options,
         correctIndex: shuffled.correctIndex,
-        explanation: q.explanation || "",
+        explanation: remapExplanation(q.explanation || "", shuffled.order),
         subArea: q.subArea || "",
       });
     }
