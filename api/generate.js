@@ -133,37 +133,52 @@ export default async function handler(req, res) {
     const difficulty = pickDifficulty();
     const prompt = buildPrompt(category, difficulty);
 
-    // ═══ CALL GEMINI ═══
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${apiKey}`;
-    const geminiResp = await fetch(geminiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.85,
-          topK: 40,
-          topP: 0.95,
-          maxOutputTokens: 1500,
-          responseMimeType: "application/json",
-        },
-      }),
-    });
-
-    if (!geminiResp.ok) {
-      const errText = await geminiResp.text();
-      console.error("Gemini API error:", errText);
-      return res
-        .status(500)
-        .json({ ok: false, error: "Gemini API error", details: errText.slice(0, 300) });
+    // ═══ CALL GEMINI (with model fallback) ═══
+    // If one model is retired / overloaded / rate-limited, try the next one.
+    const MODELS = [
+      "gemini-2.5-flash-lite",
+      "gemini-2.5-flash",
+      "gemini-flash-latest",
+      "gemini-2.0-flash",
+    ];
+    let rawText = null;
+    const attempts = [];
+    for (const model of MODELS) {
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const generationConfig = {
+        temperature: 0.85,
+        topK: 40,
+        topP: 0.95,
+        maxOutputTokens: 2500,
+        responseMimeType: "application/json",
+      };
+      if (model.startsWith("gemini-2.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      try {
+        const geminiResp = await fetch(geminiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig }),
+        });
+        if (!geminiResp.ok) {
+          const errText = await geminiResp.text();
+          console.error("Gemini error on", model, geminiResp.status, errText.slice(0, 300));
+          attempts.push({ model, status: geminiResp.status, error: errText.slice(0, 200) });
+          continue;
+        }
+        const geminiData = await geminiResp.json();
+        const t = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!t) {
+          attempts.push({ model, status: 200, error: "empty response (" + (geminiData?.promptFeedback?.blockReason || geminiData?.candidates?.[0]?.finishReason || "no content") + ")" });
+          continue;
+        }
+        rawText = t;
+        break;
+      } catch (e) {
+        attempts.push({ model, error: String(e.message || e).slice(0, 200) });
+      }
     }
-
-    const geminiData = await geminiResp.json();
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) {
-      return res
-        .status(500)
-        .json({ ok: false, error: "No content from Gemini" });
+      return res.status(500).json({ ok: false, error: "Gemini API error", details: JSON.stringify(attempts).slice(0, 900) });
     }
 
     // Parse JSON (Gemini sometimes wraps in markdown despite mime type)
