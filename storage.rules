@@ -148,9 +148,21 @@ service firebase.storage {
 
     // ── Clinic receipts/bills (Finance module) ──
     match /clinics/{clinicId}/receipts/{fileName} {
-      allow read, write: if request.auth != null &&
+      // FIXED — write used to be TWO separate `allow write` rules, which
+      // Firebase Storage OR's together. The second had no auth/staff
+      // condition at all, so ANY caller (unauthenticated included) could
+      // write here as long as the file was under 5MB, completely
+      // bypassing the staff-only check in the first rule. Now the staff
+      // check and the size limit are both required conditions on the
+      // SAME statement, so there's no second, weaker path in anymore.
+      // Read stays its own statement — request.resource isn't defined
+      // during a read evaluation, so it can't share a combined
+      // `allow read, write:` line with the size check below.
+      allow read: if request.auth != null &&
         firestore.exists(/databases/(default)/documents/clinics/$(clinicId)/staff/$(request.auth.uid));
-      allow write: if request.resource.size < 5 * 1024 * 1024;
+      allow write: if request.auth != null &&
+        firestore.exists(/databases/(default)/documents/clinics/$(clinicId)/staff/$(request.auth.uid)) &&
+        request.resource.size < 5 * 1024 * 1024;
     }
 
     // ── SKINARIO-OS ad images (Developer panel) ──
@@ -159,6 +171,20 @@ service firebase.storage {
       allow write: if request.auth != null &&
         request.auth.token.email in ['drjpatil@gmail.com', 'absoluteinstituteedu@gmail.com'] &&
         request.resource.size < 5 * 1024 * 1024;
+    }
+
+    // ── Instagram draft images (CRM Instagram sub-feature) — clinic
+    //    Owner/Admin uploads a real photo when reviewing an AI-drafted
+    //    caption, before publishing. Read must be public: Instagram's
+    //    own servers fetch the image directly from this URL to publish
+    //    it, so read access can't be restricted to the clinic here —
+    //    same tradeoff as any public CDN-hosted image.
+    match /clinics/{clinicId}/instagramDrafts/{draftId}/{fileName} {
+      allow read: if true;
+      allow write: if request.auth != null &&
+        firestore.get(/databases/(default)/documents/clinics/$(clinicId)/staff/$(request.auth.uid)).data.role in ['owner', 'admin'] &&
+        request.resource.size < 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
     }
 
     // ═══ DEFAULT DENY ═══

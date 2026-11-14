@@ -21,6 +21,54 @@ service cloud.firestore {
     function onlyChangedTo(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
+
+    // ── PHARMACY AS A SEPARATE ENTITY ─────────────────────────────────
+    // A clinic's pharmacy is either included (default) or separate
+    // (clinics/{id}.pharmacyMode == 'separate', set only by the Developer —
+    // see the clinics update rule). In separate mode the pharmacy's money
+    // records live under /pharmacies/{clinicId}, OUTSIDE /clinics/{id}, on
+    // purpose: the catch-all under /clinics lets any clinic staff read and
+    // write everything beneath it, and overlapping rules are OR-ed, so
+    // nothing under /clinics could ever be restricted from them.
+    function pharmacySeparate(clinicId) {
+      return exists(/databases/$(database)/documents/clinics/$(clinicId))
+        && get(/databases/$(database)/documents/clinics/$(clinicId)).data.get('pharmacyMode', 'included') == 'separate';
+    }
+    function isPharmacyOwner(clinicId) {
+      return isSignedIn() && isClinicStaff(clinicId) && pharmacySeparate(clinicId)
+        && get(/databases/$(database)/documents/clinics/$(clinicId)).data.get('pharmacyOwnerUid', '') == request.auth.uid;
+    }
+    function hasPharmacyAccessDoc(clinicId) {
+      return isSignedIn() && isClinicStaff(clinicId) && pharmacySeparate(clinicId)
+        && exists(/databases/$(database)/documents/pharmacies/$(clinicId)/access/$(request.auth.uid));
+    }
+    function pharmacyAccessDoc(clinicId) {
+      return get(/databases/$(database)/documents/pharmacies/$(clinicId)/access/$(request.auth.uid)).data;
+    }
+    function isPharmacyMember(clinicId) {
+      return isPharmacyOwner(clinicId) || hasPharmacyAccessDoc(clinicId);
+    }
+    function hasPharmacyPerm(clinicId, perm) {
+      return isPharmacyOwner(clinicId)
+        || (hasPharmacyAccessDoc(clinicId) && pharmacyAccessDoc(clinicId).get('perms', {}).get(perm, false) == true);
+    }
+    // The clinic's own OWNER (not admin) — the only clinic-side person who may
+    // agree settlement terms or confirm that settlement money arrived.
+    function isClinicOwnerRole(clinicId) {
+      return isSignedIn() && isClinicStaff(clinicId) && clinicStaffDoc(clinicId).get('role', '') == 'owner';
+    }
+    // 'YYYY-MM-DD' -> 'YYYY-MM'
+    function ymOf(d) {
+      return d.split('-')[0] + '-' + d.split('-')[1];
+    }
+    // A month is locked once its settlement is marked paid (a lock doc is written then).
+    function pharmacyMonthLocked(clinicId, ym) {
+      return exists(/databases/$(database)/documents/pharmacies/$(clinicId)/locks/$(ym));
+    }
+    // The clinic's own owner/admin: may LOOK at the pharmacy, never change it.
+    function isClinicViewer(clinicId) {
+      return isClinicStaff(clinicId) && clinicStaffDoc(clinicId).get('role', '') in ['owner', 'admin'];
+    }
     // ── Team members — allows a vendor/institute team member to post to
     //    or manage the shared company profile (vendorId == company owner's
     //    uid, not the poster's own uid). Mirrors the user's own companyId
@@ -42,6 +90,16 @@ service cloud.firestore {
     function clinicStaffDoc(clinicId) {
       return get(/databases/$(database)/documents/clinics/$(clinicId)/staff/$(request.auth.uid)).data;
     }
+    // ABDM HPR ID on a staff record (hprId / hprVerified): anyone allowed to
+    // edit the record may set or change the HPR ID while it is unverified,
+    // but only the Developer team (admin) can mark it verified, and once
+    // verified it is locked — a wrong ID would attribute shared health
+    // records to a different professional.
+    function staffHprChangeAllowed() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hprId', 'hprVerified'])
+        || (resource.data.get('hprVerified', false) != true
+            && request.resource.data.get('hprVerified', false) != true);
+    }
     function hasClinicPermission(clinicId, module, action) {
       // isAdmin() first so it short-circuits before touching
       // clinicStaffDoc() — the Developer team usually isn't a staff
@@ -49,6 +107,47 @@ service cloud.firestore {
       // uid with no staff doc there would error out the whole rule.
       return isAdmin() || (isClinicStaff(clinicId) &&
         clinicStaffDoc(clinicId).permissions[module][action] == true);
+    }
+
+    // True when the signed-in person is staff of this clinic AND has one of
+    // the given roles. Used to keep money and payroll records away from roles
+    // that have no business touching them (e.g. a doctor editing payroll).
+    // Clinic owner switched on 'Show pharmacy on the patient profile' (Clinic Setup → Pharmacy sharing) and this staff member's role is ticked.
+    function pharmacyShared(clinicId) {
+      return isClinicStaff(clinicId)
+          && exists(/databases/$(database)/documents/clinics/$(clinicId)/settings/pharmacyShare)
+          && get(/databases/$(database)/documents/clinics/$(clinicId)/settings/pharmacyShare).data.get('enabled', false) == true
+          && clinicStaffDoc(clinicId).get('role', '') in get(/databases/$(database)/documents/clinics/$(clinicId)/settings/pharmacyShare).data.get('roles', []);
+    }
+    function clinicRoleIn(clinicId, roles) {
+      return isClinicStaff(clinicId) && clinicStaffDoc(clinicId).get('role', '') in roles;
+    }
+
+    // ── PACKAGE VALIDITY ─────────────────────────────────────────────
+    // Today's date as 'YYYY-MM-DD' in Indian time (UTC+5:30), to compare with a package's validUntil string.
+    function todayIST() {
+      let t = request.time + duration.time(5, 30, 0, 0);
+      return string(t.year()) + '-' + (t.month() < 10 ? '0' : '') + string(t.month())
+           + '-' + (t.day() < 10 ? '0' : '') + string(t.day());
+    }
+    // A package whose valid-until date has passed.
+    function pkgExpired(d) {
+      return d.get('validUntil', '') is string && d.get('validUntil', '') != '' && d.get('validUntil', '') < todayIST();
+    }
+    // True when the package's service at index i did not gain a used session.
+    function pkgSessionNotUp(o, n, i) {
+      return o.get('services', []).size() <= i
+        || n.get('services', [])[i].get('sessionsUsed', 0) <= o.get('services', [])[i].get('sessionsUsed', 0);
+    }
+    // No service in the package used a session MORE than before (returning a session on a cancelled invoice is fine).
+    // Packages hold at most 10 services; a bigger one cannot be changed by non-approvers while expired.
+    function pkgNoSessionIncrease(o, n) {
+      return o.get('services', []).size() == n.get('services', []).size()
+        && o.get('services', []).size() <= 10
+        && pkgSessionNotUp(o, n, 0) && pkgSessionNotUp(o, n, 1) && pkgSessionNotUp(o, n, 2)
+        && pkgSessionNotUp(o, n, 3) && pkgSessionNotUp(o, n, 4) && pkgSessionNotUp(o, n, 5)
+        && pkgSessionNotUp(o, n, 6) && pkgSessionNotUp(o, n, 7) && pkgSessionNotUp(o, n, 8)
+        && pkgSessionNotUp(o, n, 9);
     }
 
     // ── BETA PROGRAM gate — server-side mirror of ClinicSetup.jsx's client
@@ -430,10 +529,32 @@ service cloud.firestore {
     }
 
     match /pendingInvites/{inviteId} {
-      allow read: if isSignedIn();
-      allow create: if isClinicStaff(request.resource.data.clinicId)
-                    && hasClinicPermission(request.resource.data.clinicId, 'staffMgmt', 'add');
-      allow delete: if isSignedIn();
+      // SECURITY FIX — invites used to be readable and deletable by every
+      // signed-in user (exposing clinic ids, emails and roles). Now only the
+      // invited person, the inviting clinic's staff managers, the owner of a
+      // separate pharmacy, or the Developer team can see or remove an invite.
+      allow read: if isAdmin()
+                  || (isSignedIn() && resource.data.get('email', '') == request.auth.token.email.lower())
+                  || isClinicStaff(resource.data.clinicId)
+                  || isPharmacyOwner(resource.data.clinicId);
+      // Clinic staff with Staff Management 'add' (as before) — or the owner
+      // of a separate pharmacy, who may invite pharmacists only. Nobody but
+      // the clinic owner (or admin) may invite someone as 'owner'.
+      allow create: if isAdmin()
+                    || (isPharmacyOwner(request.resource.data.clinicId) && request.resource.data.role == 'pharmacist')
+                    || (isClinicStaff(request.resource.data.clinicId)
+                        && hasClinicPermission(request.resource.data.clinicId, 'staffMgmt', 'add')
+                        && (request.resource.data.get('role', '') != 'owner'
+                            || isClinicOwnerRole(request.resource.data.clinicId)));
+      // The invited person may mark their OWN invite accepted — nothing else.
+      allow update: if isSignedIn()
+                    && resource.data.get('email', '') == request.auth.token.email.lower()
+                    && request.resource.data.status == 'accepted'
+                    && onlyChangedTo(['status', 'acceptedAt']);
+      allow delete: if isAdmin()
+                    || (isSignedIn() && resource.data.get('email', '') == request.auth.token.email.lower())
+                    || hasClinicPermission(resource.data.clinicId, 'staffMgmt', 'add')
+                    || isPharmacyOwner(resource.data.clinicId);
     }
 
     // ── helpDesk — clinic staff submit support tickets (read is open since
@@ -538,129 +659,101 @@ service cloud.firestore {
     //    and does not touch any SKINARIO collection above. ─────────────────
     match /clinics/{clinicId} {
       allow read: if isClinicStaff(clinicId) || isAdmin();
-      allow create: if isSignedIn() && (betaSlotAvailable() || isAdmin()); // clinic creation happens client-side in ClinicSetup.jsx, now server-enforced behind the beta cap
-      allow update: if (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role == 'owner') || isAdmin();
+      // A new clinic must name its creator as ownerUid, so nobody can create a
+      // clinic that claims to belong to someone else. Admin bypasses (Developer
+      // console creates clinics for customers).
+      allow create: if isAdmin()
+                    || (isSignedIn() && betaSlotAvailable()
+                        && request.resource.data.get('ownerUid', '') == request.auth.uid); // clinic creation happens client-side in ClinicSetup.jsx, server-enforced behind the beta cap
+      // The pharmacy-mode fields are Developer-controlled (the mode carries a
+      // charge), so a clinic owner may edit everything on this document EXCEPT them.
+      // The ABDM facility HFR ID (abdmFacility) may be set by the owner only
+      // while it is unverified, and the owner can never mark it verified —
+      // only the Developer team can, after checking it with ABDM. Once
+      // verified it is locked, because changing it would move this center's
+      // shared health records to a different facility.
+      allow update: if (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role == 'owner'
+                        && !request.resource.data.diff(resource.data).affectedKeys()
+                             .hasAny(['pharmacyMode', 'pharmacyOwnerUid', 'pharmacyOwnerName', 'pharmacyCharge', 'pharmacySince'])
+                        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['abdmFacility'])
+                            || (resource.data.get('abdmFacility', {}).get('verified', false) != true
+                                && request.resource.data.get('abdmFacility', {}).get('verified', false) != true)))
+                    || isAdmin();
       // Delete Clinic (Developer console) — admin-only, never a regular
       // clinic staff action.
       allow delete: if isAdmin();
 
       match /staff/{staffUid} {
         allow read: if isClinicStaff(clinicId) || isAdmin();
-        allow create: if isSignedIn() && request.auth.uid == staffUid;
-        allow update: if hasClinicPermission(clinicId, 'staffMgmt', 'edit') || request.auth.uid == staffUid;
-        allow delete: if hasClinicPermission(clinicId, 'staffMgmt', 'remove');
+
+        // SECURITY FIX — a staff record used to be creatable by ANY signed-in
+        // user for ANY clinic, with any role and permissions they typed in
+        // (it only checked uid == own uid). That let a stranger make
+        // themselves "owner" of someone else's clinic. Now a staff record can
+        // only be created by:
+        //   1. the Developer team (admin);
+        //   2. the clinic's own creator, as its owner (clinic.ownerUid == me); or
+        //   3. a person accepting a REAL invite sent to their email, and the
+        //      record must carry exactly the role / permissions / discount cap
+        //      the clinic gave in that invite (the app sends inviteId).
+        allow create: if isAdmin()
+          || (isSignedIn() && request.auth.uid == staffUid
+              && request.resource.data.get('uid', '') == staffUid
+              && (
+                   (request.resource.data.get('role', '') == 'owner'
+                    && exists(/databases/$(database)/documents/clinics/$(clinicId))
+                    && get(/databases/$(database)/documents/clinics/$(clinicId)).data.get('ownerUid', '') == request.auth.uid)
+                || (request.resource.data.get('inviteId', '') is string
+                    && request.resource.data.get('inviteId', '') != ''
+                    && exists(/databases/$(database)/documents/pendingInvites/$(request.resource.data.get('inviteId', '')))
+                    && get(/databases/$(database)/documents/pendingInvites/$(request.resource.data.get('inviteId', ''))).data.get('clinicId', '') == clinicId
+                    && get(/databases/$(database)/documents/pendingInvites/$(request.resource.data.get('inviteId', ''))).data.get('status', 'pending') == 'pending'
+                    && get(/databases/$(database)/documents/pendingInvites/$(request.resource.data.get('inviteId', ''))).data.get('email', '') == request.auth.token.email.lower()
+                    && get(/databases/$(database)/documents/pendingInvites/$(request.resource.data.get('inviteId', ''))).data.get('role', '') == request.resource.data.get('role', '')
+                    && get(/databases/$(database)/documents/pendingInvites/$(request.resource.data.get('inviteId', ''))).data.get('permissions', {}) == request.resource.data.get('permissions', {})
+                    && get(/databases/$(database)/documents/pendingInvites/$(request.resource.data.get('inviteId', ''))).data.get('maxDiscountPct', null) == request.resource.data.get('maxDiscountPct', null)
+                   )
+                 ));
+
+        // SECURITY FIX — a staff member used to be able to edit their OWN
+        // record freely (including role and permissions). Now:
+        //   • yourself: anything EXCEPT role / permissions / discount cap /
+        //     active / identity fields;
+        //   • someone with Staff Management 'edit': may change other people
+        //     (not themselves, not an owner, and cannot make anyone an owner)
+        //     — only the clinic owner may touch owner records or their own
+        //     permissions;
+        //   • admin: anything.
+        // HPR ID lock: see staffHprChangeAllowed() in the helpers above.
+        allow update: if isAdmin()
+          || (staffHprChangeAllowed() && (
+               (hasClinicPermission(clinicId, 'staffMgmt', 'edit')
+                && (isClinicOwnerRole(clinicId)
+                    || (request.auth.uid != staffUid
+                        && resource.data.get('role', '') != 'owner'
+                        && request.resource.data.get('role', '') != 'owner')))
+            || (request.auth.uid == staffUid && isClinicStaff(clinicId)
+                && !request.resource.data.diff(resource.data).affectedKeys()
+                     .hasAny(['role', 'permissions', 'maxDiscountPct', 'active', 'uid', 'email', 'inviteId']))));
+
+        // An owner record can be removed only by the Developer team.
+        allow delete: if isAdmin()
+          || (hasClinicPermission(clinicId, 'staffMgmt', 'remove')
+              && resource.data.get('role', '') != 'owner');
       }
 
-      match /patients/{patientId} {
-        allow read: if isClinicStaff(clinicId) || isAdmin();
-        allow create: if hasClinicPermission(clinicId, 'patients', 'add');
-        allow update: if hasClinicPermission(clinicId, 'patients', 'edit');
-        allow delete: if hasClinicPermission(clinicId, 'patients', 'delete');
-      }
 
-      match /appointments/{appointmentId} {
-        allow read: if isClinicStaff(clinicId) || isAdmin();
-        allow create: if hasClinicPermission(clinicId, 'appointments', 'add');
-        allow update: if hasClinicPermission(clinicId, 'appointments', 'edit');
-        allow delete: if hasClinicPermission(clinicId, 'appointments', 'cancel');
-      }
 
       match /services/{serviceId} {
         allow read: if isClinicStaff(clinicId) || isAdmin();
         allow write: if hasClinicPermission(clinicId, 'services', 'edit');
       }
 
-      // Pharmacy module — gated by featureAllowed(..., 'pharmacy') in addition
-      // to the existing permission checks. No delete rule existed before —
-      // added admin-only so Delete Clinic can clear inventory items.
-      match /inventory/{itemId} {
-        allow read: if (isClinicStaff(clinicId) && featureAllowed(clinicId, 'pharmacy')) || isAdmin();
-        allow create: if hasClinicPermission(clinicId, 'inventory', 'add') && featureAllowed(clinicId, 'pharmacy');
-        allow update: if hasClinicPermission(clinicId, 'inventory', 'edit') && featureAllowed(clinicId, 'pharmacy');
-        allow delete: if isAdmin();
-      }
 
-      match /inventoryLedger/{entryId} {
-        allow read: if (isClinicStaff(clinicId) && featureAllowed(clinicId, 'pharmacy')) || isAdmin();
-        allow create: if (hasClinicPermission(clinicId, 'inventory', 'recordOutward')
-                      || hasClinicPermission(clinicId, 'inventory', 'add'))
-                      && featureAllowed(clinicId, 'pharmacy');
-        allow delete: if isAdmin();
-      }
 
-      match /invoices/{invoiceId} {
-        allow read: if isClinicStaff(clinicId) || isAdmin();
-        allow create, update: if hasClinicPermission(clinicId, 'billing', 'createInvoice');
-        allow delete: if isAdmin();
-      }
 
-      match /discountApprovals/{approvalId} {
-        // Read restricted to actual approval authority (Admin, Director,
-        // Center Head, Owner) — the requester finds out what happened
-        // through the INVOICE's own status field instead (pending-
-        // discount-approval / cancelled with a discount-rejected
-        // reason), governed by the separate invoices rule above, not
-        // this one.
-        allow read: if isAdmin()
-          || (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role in ['owner', 'admin', 'director', 'center-head']);
-        allow create: if isClinicStaff(clinicId);
-        // Tiered approval authority, enforced here rather than only in
-        // the UI — Admin/Director up to 25%, Center Head up to 50%,
-        // Owner unlimited. Without this, any clinic staff member could
-        // call updateDoc() directly and approve/reject ANY request via
-        // the Firestore SDK, completely bypassing DiscountApprovals.jsx's
-        // client-side button-hiding, which is a convenience, not a
-        // security boundary on its own.
-        allow update: if isAdmin()
-          || (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role == 'owner')
-          || (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role == 'center-head'
-              && resource.data.requestedPct <= 50)
-          || (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role in ['admin', 'director']
-              && resource.data.requestedPct <= 25);
-        allow delete: if isAdmin();
-      }
 
-      // ── purchaseOrders — pre-purchase approval workflow, distinct
-      //    from vendorInvoices (which records stock already received).
-      //    Any clinic staff can request; only Owner/Director/Admin/
-      //    Center Head can approve or reject — no tiered ceiling by
-      //    amount here, unlike discountApprovals, since that wasn't
-      //    asked for. emailSentAt/lastEmailedTo are written by the
-      //    sendPurchaseOrderEmail Cloud Function via the Admin SDK
-      //    (bypasses rules entirely), not by client writes.
-      match /purchaseOrders/{poId} {
-        allow read: if isClinicStaff(clinicId) || isAdmin();
-        allow create: if isClinicStaff(clinicId);
-        allow update: if isAdmin()
-          || (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role in ['owner', 'admin', 'director', 'center-head']);
-        allow delete: if isAdmin();
-      }
 
-      // ── vendorInvoices — records stock already received. Server-side
-      //    mirror of RecordPurchaseInvoice.jsx's lockdown: a non-owner
-      //    can only create one if it references a currently-approved
-      //    PO; Owner can create freely (their own bypass path, tracked
-      //    via noPOEscalations below). Without this, the UI-level block
-      //    would be the only thing stopping a non-owner from writing
-      //    directly via the Firestore SDK — same class of gap already
-      //    fixed for discountApprovals.
-      match /vendorInvoices/{invoiceId} {
-        allow read: if isClinicStaff(clinicId) || isAdmin();
-        allow create: if isAdmin()
-          || (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role == 'owner')
-          || (isClinicStaff(clinicId) && request.resource.data.purchaseOrderId != null
-              && get(/databases/$(database)/documents/clinics/$(clinicId)/purchaseOrders/$(request.resource.data.purchaseOrderId)).data.status == 'approved');
-        // Broader corrections (items, invoiceAmount, batch/MRP fixes) are
-        // Owner-only, matching VendorProfile.jsx's edit UI. Any clinic
-        // staff can still record a payment against an invoice — that
-        // only ever touches amountPaid/status, never the line items
-        // themselves, so it's carved out separately rather than locking
-        // the whole document to Owner and breaking payment recording.
-        allow update: if isAdmin()
-          || (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role == 'owner')
-          || (isClinicStaff(clinicId) && onlyChangedTo(['amountPaid', 'status']));
-        allow delete: if isAdmin();
-      }
 
       // ── purchaseEditLog — audit trail for Owner's corrections to an
       //    already-recorded purchase invoice (VendorProfile.jsx). Only
@@ -793,36 +886,914 @@ service cloud.firestore {
       // in this file (matching Finance.jsx's sub-tabs) — if any actual component
       // uses a different collection name, that one still falls through to the
       // catch-all below until confirmed and added here explicitly.
-      match /expenses/{entryId} {
-        allow read, write: if (isClinicStaff(clinicId) && featureAllowed(clinicId, 'finance')) || isAdmin();
-      }
-      match /financeLedger/{entryId} {
-        allow read, write: if (isClinicStaff(clinicId) && featureAllowed(clinicId, 'finance')) || isAdmin();
-      }
-      match /accounts/{accountId} {
-        allow read, write: if (isClinicStaff(clinicId) && featureAllowed(clinicId, 'finance')) || isAdmin();
-      }
-      match /commissionProfiles/{profileId} {
-        allow read, write: if (isClinicStaff(clinicId) && featureAllowed(clinicId, 'finance')) || isAdmin();
-      }
-      match /salesTargets/{targetId} {
-        allow read, write: if (isClinicStaff(clinicId) && featureAllowed(clinicId, 'finance')) || isAdmin();
-      }
-      match /customIncentives/{incentiveId} {
-        allow read, write: if (isClinicStaff(clinicId) && featureAllowed(clinicId, 'finance')) || isAdmin();
-      }
-      match /payrollAttendance/{entryId} {
-        allow read, write: if (isClinicStaff(clinicId) && featureAllowed(clinicId, 'finance')) || isAdmin();
+      // ── MONEY & PAYROLL RECORDS (tightened) ─────────────────────────────
+      // Payments: anyone in the clinic can read (dashboards need them); only
+      // people allowed to bill can add or change one; only the Developer team
+      // can delete one (payments are corrected, never erased).
+      match /payments/{paymentId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow create, update: if hasClinicPermission(clinicId, 'billing', 'createInvoice');
+        allow delete: if isAdmin();
       }
 
-      // Catch-all for remaining clinic collections not yet built as their own
-      // rule (rooms, vendors, consultations, treatmentPlans, packages,
-      // procedureExecutions, etc.) — any clinic staff can read/write for now,
-      // and admin can too (needed so Delete Clinic can clear these); tighten
-      // with specific per-module permissions/feature gates as each is built
-      // and confirmed.
-      match /{document=**} {
+      // Finance books: everyone in the clinic may read (dashboards and reports
+      // use them), but only owner / admin / director / center head / finance
+      // may add or change entries.
+      match /expenses/{entryId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+      }
+      match /financeLedger/{entryId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+      }
+      match /financeEntries/{entryId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+      }
+      match /financeEntryAuditLog/{entryId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+      }
+      match /expenseAuditLog/{entryId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+      }
+      match /misEntries/{entryId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+      }
+      match /accounts/{accountId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+      }
+      // GST paid / adjusted against GST calculated (Finance → GST). Everyone in the clinic may read;
+      // only the finance roles may record. Own collection so the catch-all below does not open it to all staff.
+      match /gstPayments/{docId} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+      }
+      match /salesTargets/{targetId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+      }
+      // Vendor payments are also recorded by the pharmacist (purchase side).
+      match /vendorPayments/{entryId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'pharmacist']) || isAdmin();
+      }
+
+      // Payroll & HR: salaries, incentives and commission are visible only to
+      // roles that run payroll. Attendance itself (punching in) stays open to
+      // every employee, and the HR rules / common offs can be read by all staff
+      // (the punch screen may need them) but changed only by payroll roles.
+      match /payrollRuns/{runId=**} {
+        allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk']) || isAdmin();
+      }
+      // Employee pages ("My Page"): Finance publishes one record per person per month. Payroll roles
+      // can read/write all of them; an employee can read ONLY their own (staffId == their uid).
+      match /employeeMonths/{entryId} {
+        allow read: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk'])
+                    || (isClinicStaff(clinicId) && resource.data.get('staffId', '') == request.auth.uid)
+                    || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk']) || isAdmin();
+      }
+      // Monthly KPI results entered by management (conversion, show-up, audits…). Management writes; an employee reads only their own.
+      match /kpiScores/{entryId} {
+        allow read: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager'])
+                    || (isClinicStaff(clinicId) && resource.data.get('staffId', '') == request.auth.uid)
+                    || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head']) || isAdmin();
+      }
+      // Team ranking board: names + target % only, so every staff member may read it.
+      match /teamBoard/{month} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk']) || isAdmin();
+      }
+      // Payout slips (settled salary + e-mail status).
+      match /payslips/{slipId} {
+        allow read: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk'])
+                    || (isClinicStaff(clinicId) && resource.data.get('staffId', '') == request.auth.uid)
+                    || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk']) || isAdmin();
+      }
+      // Pharmacy settlement money received into a clinic account (same people as the accounts).
+      match /pharmacySettlementReceipts/{receiptId} {
+        allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'pharmacist']) || isAdmin();
+      }
+      match /offAdjustments/{entryId=**} {
+        allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk']) || isAdmin();
+      }
+      match /payrollAttendance/{entryId=**} {
+        allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk']) || isAdmin();
+      }
+      match /commissionProfiles/{profileId=**} {
+        allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager']) || isAdmin();
+      }
+      match /commissionAssignments/{entryId=**} {
+        allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager']) || isAdmin();
+      }
+      match /customIncentives/{incentiveId=**} {
+        allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager']) || isAdmin();
+      }
+      match /customIncentiveAwards/{entryId=**} {
+        allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager']) || isAdmin();
+      }
+      match /hrRules/{ruleId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk']) || isAdmin();
+      }
+      match /commonOffs/{offId=**} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk']) || isAdmin();
+      }
+
+      // ── CORE RECORDS — protected against DELETION ───────────────────────
+      // Reading, adding and editing these stays open to the clinic's staff
+      // exactly as it works today (the app decides who sees which tab).
+      // What is now enforced by the database: records can't be wiped out.
+      //   • patients      — deleted only by people holding the 'delete patients' permission
+      //   • appointments  — deleted only by people holding the 'cancel appointments' permission
+      //   • invoices, payments, stock, stock ledger, purchase orders, purchase
+      //     invoices, discount requests — never deleted from the app
+      //     (invoices are cancelled with a reason, not removed); only the
+      //     Developer team can remove them.
+      match /patients/{patientId} {
+        // The 'abha' map (ABHA number/address) is written only by the server
+        // after ABDM has verified the patient by OTP — Cloud Functions bypass
+        // these rules. Staff can create and edit everything else, but never
+        // set, change or remove a patient's ABHA from the app.
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow create: if isAdmin()
+                      || (isClinicStaff(clinicId) && !('abha' in request.resource.data));
+        allow update: if isAdmin()
+                      || (isClinicStaff(clinicId)
+                          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['abha']));
+        allow delete: if hasClinicPermission(clinicId, 'patients', 'delete');
+      }
+      match /patients/{patientId}/{sub=**} {
         allow read, write: if isClinicStaff(clinicId) || isAdmin();
+      }
+      match /appointments/{appointmentId} {
+        allow read, create, update: if isClinicStaff(clinicId) || isAdmin();
+        allow delete: if hasClinicPermission(clinicId, 'appointments', 'cancel');
+      }
+      match /appointments/{appointmentId}/{sub=**} {
+        allow read, write: if isClinicStaff(clinicId) || isAdmin();
+      }
+      match /invoices/{invoiceId} {
+        allow read, create, update: if isClinicStaff(clinicId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /invoices/{invoiceId}/{sub=**} {
+        allow read, write: if isClinicStaff(clinicId) || isAdmin();
+      }
+      match /inventory/{itemId} {
+        allow read, create, update: if isClinicStaff(clinicId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /inventory/{itemId}/{sub=**} {
+        allow read, write: if isClinicStaff(clinicId) || isAdmin();
+      }
+      match /inventoryLedger/{entryId} {
+        allow read, create, update: if isClinicStaff(clinicId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      // Pharmacy -> clinic stock requests and removal approvals (the app checks who may press Accept / Approve).
+      match /supplyRequests/{reqId} {
+        allow read, create, update: if isClinicStaff(clinicId) || isPharmacyMember(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      // Approving or rejecting a PO is limited to Owner / Admin / Director / Center Head, or - only
+      // when the clinic owner has switched it on - the pharmacy owner of a separate pharmacy.
+      // Everyone else on staff can raise a PO (it must start as 'pending') and edit / fulfil one.
+      match /purchaseOrders/{poId} {
+        function canApprovePO(clinicId) {
+          return clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head'])
+            || (isPharmacyOwner(clinicId)
+                && get(/databases/$(database)/documents/clinics/$(clinicId)).data.get('pharmacyOwnerCanApprovePO', false) == true);
+        }
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow create: if isAdmin() || (isClinicStaff(clinicId)
+                          && (request.resource.data.get('status', '') == 'pending' || canApprovePO(clinicId)));
+        allow update: if isAdmin() || (isClinicStaff(clinicId)
+                          && (!(request.resource.data.get('status', '') in ['approved', 'rejected'])
+                              || request.resource.data.get('status', '') == resource.data.get('status', '')
+                              || canApprovePO(clinicId)));
+        allow delete: if isAdmin();
+      }
+      match /purchaseOrders/{poId}/{sub=**} {
+        allow read, write: if isClinicStaff(clinicId) || isAdmin();
+      }
+      match /vendorInvoices/{invoiceId} {
+        allow read, create, update: if isClinicStaff(clinicId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /vendorInvoices/{invoiceId}/{sub=**} {
+        allow read, write: if isClinicStaff(clinicId) || isAdmin();
+      }
+      // Returns to a vendor (purchase returns / debit notes). Everyone on staff may read them; raising, accepting,
+      // rejecting or cancelling one is limited to:
+      //   • a separate pharmacy's own purchases → the pharmacy owner, or staff with Manager-level access
+      //     (receive stock + stock out + edit stock)
+      //   • everything else (pharmacy included in the clinic, or the clinic's own purchases)
+      //     → Owner, Admin, Center Head and Pharmacist
+      // A new return must start as 'held', so nobody can create one that already looks accepted.
+      match /vendorReturns/{returnId} {
+        function canManageReturn(clinicId, ledgerOwner) {
+          return (ledgerOwner == 'pharmacy' && pharmacySeparate(clinicId))
+            ? (isPharmacyOwner(clinicId)
+                || (hasPharmacyPerm(clinicId, 'stockIn') && hasPharmacyPerm(clinicId, 'stockOut') && hasPharmacyPerm(clinicId, 'stockEdit')))
+            : clinicRoleIn(clinicId, ['owner', 'admin', 'center-head', 'pharmacist']);
+        }
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow create: if isAdmin()
+                      || (canManageReturn(clinicId, request.resource.data.get('ledgerOwner', 'clinic'))
+                          && request.resource.data.get('status', '') == 'held');
+        allow update: if isAdmin() || canManageReturn(clinicId, resource.data.get('ledgerOwner', 'clinic'));
+        allow delete: if isAdmin();
+      }
+      match /discountApprovals/{approvalId} {
+        // Read: only people with approval authority (Owner, Admin, Director, Center Head). The person who asked finds
+        // out through the INVOICE's status (discount invoices) or the APPOINTMENT's package-activation note.
+        allow read: if isAdmin()
+          || clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head']);
+        // Create: any clinic staff can ask. PACKAGE ACTIVATION requests (type 'package-activation') must start as
+        // 'pending' — only Owner / Admin / Center Head / Director may record one that is already approved (an
+        // activation they did themselves), so nobody can forge an approval in the trail.
+        allow create: if isAdmin()
+          || (isClinicStaff(clinicId)
+              && (request.resource.data.get('type', '') != 'package-activation'
+                  || request.resource.data.get('status', '') == 'pending'
+                  || clinicRoleIn(clinicId, ['owner', 'admin', 'center-head', 'director'])));
+        // Update (approve / reject) with tiered authority, enforced here and not only on screen:
+        // Admin / Director up to 25%, Center Head up to 50%, Owner unlimited. Package-activation requests carry
+        // 0%, so all four approver roles can decide them and nobody else can.
+        // Also allowed: a patient merge re-pointing an old record (only patientId / mergedFromPatientId / updatedAt).
+        allow update: if isAdmin()
+          || clinicRoleIn(clinicId, ['owner'])
+          || (clinicRoleIn(clinicId, ['center-head']) && resource.data.get('requestedPct', 0) <= 50)
+          || (clinicRoleIn(clinicId, ['admin', 'director']) && resource.data.get('requestedPct', 0) <= 25)
+          || (clinicRoleIn(clinicId, ['owner', 'admin', 'center-head'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['patientId', 'mergedFromPatientId', 'updatedAt']));
+        allow delete: if isAdmin();
+      }
+
+      // ── packages — an EXPIRED package cannot be used (no extra session used on it) and its valid-until date
+      //    cannot be changed except by Owner / Admin / Center Head / Director (that is the "activate" step in
+      //    Approvals). Everything else stays open to clinic staff as before. Mirrors the checks in the app so
+      //    they cannot be bypassed by writing to the database directly.
+      match /packages/{pkgId} {
+        allow read, create, delete: if isClinicStaff(clinicId) || isAdmin();
+        allow update: if isAdmin()
+          || (isClinicStaff(clinicId)
+              && (clinicRoleIn(clinicId, ['owner', 'admin', 'center-head', 'director'])
+                  || (request.resource.data.get('validUntil', null) == resource.data.get('validUntil', null)
+                      && request.resource.data.get('activationHistory', null) == resource.data.get('activationHistory', null)
+                      && (!pkgExpired(resource.data) || pkgNoSessionIncrease(resource.data, request.resource.data)))));
+      }
+      match /packages/{pkgId}/{sub=**} {
+        allow read, write: if isClinicStaff(clinicId) || isAdmin();
+      }
+
+      // Director Cash add-on: only Owner / Admin / Center Head / Director. Entries are voided, never deleted.
+      match /directorCash/{entryId} {
+        allow read, create, update: if clinicRoleIn(clinicId, ['owner', 'admin', 'center-head', 'director']) || isAdmin();
+        allow delete: if isAdmin();
+      }
+
+      // Monthly budgets (CEO Mode → Budget). Owner, admin, director and centre head may set and read them.
+      // One document per month, id 'YYYY-MM'. Listed in the catch-all exclusion below.
+      match /budgets/{ym} {
+        allow read: if clinicRoleIn(clinicId, ['owner', 'admin', 'center-head', 'director']) || isAdmin();
+        allow create, update: if (clinicRoleIn(clinicId, ['owner', 'admin', 'center-head', 'director'])
+                                  && ym.matches('^[0-9]{4}-[0-9]{2}$'))
+                              || isAdmin();
+        allow delete: if isAdmin();
+      }
+
+      // ── Vouchers: bills owed but not yet paid (Finance → Vouchers). ──
+      // Anyone on the team may RAISE one (it starts 'pending-approval'; owner/director-raised ones start 'approved').
+      // Only the owner or a director approves / rejects. Owner, admin, centre head and finance record payments against it.
+      // Reading: management + finance, and the person who raised it.
+      match /vouchers/{voucherId} {
+        // The owner's choices in Settings → Clinic Setup → Finance setup (financeSetup/vouchers). Missing document = defaults.
+        function vsPath() { return /databases/$(database)/documents/clinics/$(clinicId)/financeSetup/vouchers; }
+        function approvers() { return (exists(vsPath()) && get(vsPath()).data.get('directorApproves', true) == false) ? ['owner'] : ['owner', 'director']; }
+        function settlers() { return ['owner'].concat(exists(vsPath()) ? get(vsPath()).data.get('settlerRoles', ['admin', 'center-head', 'finance']) : ['admin', 'center-head', 'finance']); }
+        function smallLimit() { return exists(vsPath()) ? get(vsPath()).data.get('autoApproveBelow', 0) : 0; }
+        allow read: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance'])
+                    || (isClinicStaff(clinicId) && resource.data.get('createdBy', '') == request.auth.uid)
+                    || isAdmin();
+        allow create: if (isClinicStaff(clinicId)
+                          && request.resource.data.createdBy == request.auth.uid
+                          && request.resource.data.amount is number && request.resource.data.amount > 0
+                          && request.resource.data.get('paidAmount', 0) == 0
+                          && (request.resource.data.status == 'pending-approval'
+                              || (request.resource.data.status == 'approved'
+                                  && (clinicRoleIn(clinicId, approvers())
+                                      || (smallLimit() > 0 && request.resource.data.amount <= smallLimit() && clinicRoleIn(clinicId, ['admin', 'center-head', 'finance']))))))
+                      || isAdmin();
+        allow update: if isAdmin()
+          // approve / reject (owner, director) — only from 'pending-approval'
+          || (clinicRoleIn(clinicId, approvers()) && resource.data.status == 'pending-approval'
+              && request.resource.data.status in ['approved', 'rejected']
+              && request.resource.data.amount == resource.data.amount)
+          // cancel (owner), only while nothing is paid
+          || (clinicRoleIn(clinicId, ['owner']) && request.resource.data.status == 'cancelled' && resource.data.get('paidAmount', 0) == 0)
+          // voiding a payment (owner): the voucher opens up again
+          || (clinicRoleIn(clinicId, ['owner']) && request.resource.data.amount == resource.data.amount
+              && request.resource.data.status in ['approved', 'part-paid'])
+          // recording payments (owner, admin, centre head, finance)
+          || (clinicRoleIn(clinicId, settlers())
+              && request.resource.data.amount == resource.data.amount
+              && request.resource.data.status in ['approved', 'part-paid', 'settled']
+              && resource.data.status in ['approved', 'part-paid'])
+          // payroll finalise refreshing an unpaid payroll voucher (payroll roles)
+          || (clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk'])
+              && resource.data.get('kind', '') == 'payroll' && resource.data.get('paidAmount', 0) == 0
+              && request.resource.data.status == resource.data.status
+              && request.resource.data.paidAmount == resource.data.get('paidAmount', 0));
+        allow delete: if isAdmin();
+      }
+      // One row per payment made against a voucher (a voucher can have several = part payments). Never deleted — voided by the owner.
+      match /voucherSettlements/{payId} {
+        allow read: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+        function settlersS() { return ['owner'].concat(exists(/databases/$(database)/documents/clinics/$(clinicId)/financeSetup/vouchers) ? get(/databases/$(database)/documents/clinics/$(clinicId)/financeSetup/vouchers).data.get('settlerRoles', ['admin', 'center-head', 'finance']) : ['admin', 'center-head', 'finance']); }
+        allow create: if (clinicRoleIn(clinicId, settlersS())
+                          && request.resource.data.amount is number && request.resource.data.amount > 0
+                          && request.resource.data.by == request.auth.uid)
+                      || isAdmin();
+        allow update: if (clinicRoleIn(clinicId, ['owner']) && resource.data.get('voided', false) == false && request.resource.data.voided == true)
+                      || isAdmin();
+        allow delete: if isAdmin();
+      }
+      // Finance setup (Settings → Clinic Setup → Finance setup): voucher rules. Everyone on the team reads it (the screens need it); only owner / director change it.
+      match /financeSetup/{docId} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow create, update: if clinicRoleIn(clinicId, ['owner', 'director']) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      // AI Clinic Director chat history (CEO Mode → AI → Ask AI). Private: each person reads and manages only their own questions.
+      match /aiChats/{chatId} {
+        allow read: if (clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head']) && resource.data.uid == request.auth.uid) || isAdmin();
+        allow create: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head'])
+                         && request.resource.data.uid == request.auth.uid
+                         && request.resource.data.question is string && request.resource.data.answer is string;
+        allow delete: if (clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head']) && resource.data.uid == request.auth.uid) || isAdmin();
+        allow update: if false;
+      }
+      // Company mode (CEO Mode → 🏢 Company): cap table, ESOP pool and grants, runway cash. Owner and director read; only the owner writes,
+      // and only while the developer has switched the clinic's `companyMode` flag on.
+      match /companyRecords/{recId} {
+        allow read: if clinicRoleIn(clinicId, ['owner', 'director']) || isAdmin();
+        allow create, update: if (clinicRoleIn(clinicId, ['owner'])
+                                  && get(/databases/$(database)/documents/clinics/$(clinicId)).data.get('featureFlags', {}).get('companyMode', false) == true)
+                              || isAdmin();
+        allow delete: if (clinicRoleIn(clinicId, ['owner'])
+                          && get(/databases/$(database)/documents/clinics/$(clinicId)).data.get('featureFlags', {}).get('companyMode', false) == true)
+                      || isAdmin();
+      }
+      // TDS (Finance → TDS). Payees with PAN, one record per deduction, and challans paid to the government.
+      // Finance-type roles read and record deductions; only the owner and the roles chosen in Finance setup (financeSetup/tds.depositRoles) record a deposit.
+      match /payees/{payeeId} {
+        allow read, create, update: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /tdsEntries/{tid} {
+        allow read, create, update: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /tdsDeposits/{did} {
+        allow read: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+        allow create, update: if clinicRoleIn(clinicId, ['owner'])
+                              || clinicRoleIn(clinicId, (exists(/databases/$(database)/documents/clinics/$(clinicId)/financeSetup/tds) ? get(/databases/$(database)/documents/clinics/$(clinicId)/financeSetup/tds).data.get('depositRoles', ['admin', 'finance']) : ['admin', 'finance']))
+                              || isAdmin();
+        allow delete: if isAdmin();
+      }
+      // Running voucher number per month (EV-2026-11-004). Only moves forward.
+      match /voucherCounters/{ym} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow create, update: if (isClinicStaff(clinicId) && request.resource.data.keys().hasOnly(['last', 'updatedAt'])
+                                  && request.resource.data.last is int
+                                  && (resource == null || request.resource.data.last > resource.data.last))
+                              || isAdmin();
+        allow delete: if isAdmin();
+      }
+
+      // Centre sharing (multi-centre patients). Written ONLY by Cloud Functions (functions/networkSharing.js);
+      // read by the centre's own staff. Listed in the catch-all exclusion below so the open catch-all does not apply.
+      match /centreNetwork/{docId}    { allow read: if isClinicStaff(clinicId) || isAdmin(); allow write: if false; }
+      match /sharedPatients/{docId}   { allow read: if isClinicStaff(clinicId) || isAdmin(); allow write: if false; }
+      match /sharedVisitNotes/{docId} { allow read: if isClinicStaff(clinicId) || isAdmin(); allow write: if false; }
+      match /sharedVisits/{docId}     { allow read: if isClinicStaff(clinicId) || isAdmin(); allow write: if false; }
+      match /centreVisits/{docId}     { allow read: if isClinicStaff(clinicId) || isAdmin(); allow write: if false; }
+
+      // Running UHID number, so two patients can never share a UHID (see
+      // src/lib/uhid.js). The number may only move forward, and only the
+      // one counter document with these two fields can exist.
+      match /uhidCounter/{counterId} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow create, update: if (isClinicStaff(clinicId)
+                                  && counterId == 'current'
+                                  && request.resource.data.keys().hasOnly(['last', 'updatedAt'])
+                                  && request.resource.data.last is int
+                                  && (resource == null || request.resource.data.last > resource.data.last))
+                              || isAdmin();
+        allow delete: if isAdmin();
+      }
+
+      // Catch-all for the remaining clinic collections not yet built as their
+      // own rule (rooms, consultations, packages, procedureExecutions, ...) —
+      // any clinic staff can read/write these for now.
+      //
+      // IMPORTANT: Firestore OR-s every rule that matches a document, so a
+      // single catch-all would silently override every stricter rule above.
+      // It is therefore written as "any collection EXCEPT the ones listed",
+      // so the money / payroll rules above are the only rules that apply to
+      // those collections. (Collections with their own rule that are NOT in
+      // this list are still reachable through here — tightening them is the
+      // next step, done a few at a time so nothing breaks.)
+      match /{coll}/{rest=**} {
+        allow read, write: if isAdmin();
+        allow read, write: if isClinicStaff(clinicId)
+          && !(coll in ['payments', 'expenses', 'financeLedger', 'financeEntries', 'financeEntryAuditLog',
+                        'expenseAuditLog', 'misEntries', 'accounts', 'salesTargets', 'vendorPayments',
+                        'payrollRuns', 'offAdjustments', 'payrollAttendance', 'commissionProfiles',
+                        'commissionAssignments', 'customIncentives', 'customIncentiveAwards',
+                        'hrRules', 'commonOffs', 'employeeMonths', 'kpiScores', 'teamBoard', 'payslips', 'pharmacySettlementReceipts',
+                        'staff', 'aiInsights', 'instagramAuth', 'metaAdInsights', 'subscriptionHistory',
+                        'patients', 'appointments', 'invoices', 'inventory', 'inventoryLedger',
+                        'purchaseOrders', 'vendorInvoices', 'vendorReturns', 'discountApprovals', 'uhidCounter', 'gstPayments', 'packages', 'directorCash', 'supplyRequests', 'centreNetwork', 'sharedPatients', 'sharedVisitNotes', 'sharedVisits', 'centreVisits', 'budgets', 'vouchers', 'voucherSettlements', 'voucherCounters', 'financeSetup', 'aiChats', 'companyRecords', 'payees', 'tdsEntries', 'tdsDeposits']);
+      }
+    }
+
+    // ── /pharmacies/{clinicId} — a separate-entity pharmacy's own records ─
+    // Profile (GSTIN, drug licence, prefix) is on this document.
+    match /pharmacies/{clinicId} {
+      allow read: if isPharmacyMember(clinicId) || isClinicViewer(clinicId) || isAdmin();
+      allow create, update: if isPharmacyOwner(clinicId) || isAdmin();
+      allow delete: if isAdmin();
+
+      // Who on the team may do what — controlled by the pharmacy owner only.
+      match /access/{memberUid} {
+        allow read: if isPharmacyOwner(clinicId) || (isSignedIn() && request.auth.uid == memberUid)
+                    || isClinicViewer(clinicId) || isAdmin();
+        allow write: if isPharmacyOwner(clinicId) || isAdmin();
+      }
+
+      // Running invoice number, so two sales can never share a number.
+      match /counters/{counterId} {
+        allow read: if isPharmacyMember(clinicId) || isAdmin();
+        allow create, update: if (hasPharmacyPerm(clinicId, 'sell')
+                                  && request.resource.data.keys().hasOnly(['value', 'updatedAt']))
+                              || isAdmin();
+        allow delete: if isAdmin();
+      }
+
+      // Customer advance (money a customer left with the pharmacy, e.g. paid ₹3,500, kept ₹1,700 of goods). Anyone who sells or edits invoices
+      // can add to it or use it; nobody can delete it.
+      match /customerAdvance/{advKey} {
+        allow read: if isPharmacyMember(clinicId) || isClinicViewer(clinicId) || pharmacyShared(clinicId) || isAdmin();
+        allow create, update: if hasPharmacyPerm(clinicId, 'sell') || hasPharmacyPerm(clinicId, 'editInvoice') || hasPharmacyPerm(clinicId, 'editItems')
+                              || hasPharmacyPerm(clinicId, 'editDiscount') || isAdmin();
+        allow delete: if isAdmin();
+      }
+
+      // The pharmacy's own running costs. Owner only (finance isn't a delegable
+      // permission); the clinic's owner/admin can read. Never deleted — an
+      // expense is voided once, with a reason, and keeps its amount on record.
+      match /expenses/{expenseId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if isPharmacyOwner(clinicId) && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.amount is number && request.resource.data.amount > 0
+                      && request.resource.data.date is string
+                      && !pharmacyMonthLocked(clinicId, ymOf(request.resource.data.date));
+        allow update: if isAdmin()
+          || (isPharmacyOwner(clinicId) && resource.data.status != 'voided'
+              && request.resource.data.status == 'voided'
+              && !pharmacyMonthLocked(clinicId, ymOf(resource.data.date))
+              && onlyChangedTo(['status', 'voidReason', 'voidedAt', 'voidedBy', 'voidedByName']));
+        allow delete: if isAdmin();
+      }
+
+      // The pharmacy's OWN cash & bank accounts (petty cash, bank). Owner only;
+      // clinic owner/admin read. Never deleted — an account is edited, not removed.
+      match /accounts/{accountId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if isPharmacyOwner(clinicId) && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.name is string
+                      && request.resource.data.type in ['cash-drawer', 'bank']
+                      && request.resource.data.openingBalance is number
+                      && request.resource.data.linkedMethods is list;
+        allow update: if isAdmin()
+          || (isPharmacyOwner(clinicId) && request.resource.data.type in ['cash-drawer', 'bank']
+              && request.resource.data.openingBalance is number
+              && request.resource.data.linkedMethods is list);
+        allow delete: if isAdmin();
+      }
+
+      // Money moved between the pharmacy's own accounts (e.g. cash banked).
+      // Created in an open month only; voided once, with a reason, never deleted.
+      match /transfers/{transferId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if isPharmacyOwner(clinicId) && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.amount is number && request.resource.data.amount > 0
+                      && request.resource.data.date is string
+                      && request.resource.data.fromAccountId != request.resource.data.toAccountId
+                      && !pharmacyMonthLocked(clinicId, ymOf(request.resource.data.date));
+        allow update: if isAdmin()
+          || (isPharmacyOwner(clinicId) && resource.data.status != 'voided'
+              && request.resource.data.status == 'voided'
+              && !pharmacyMonthLocked(clinicId, ymOf(resource.data.date))
+              && onlyChangedTo(['status', 'voidReason', 'voidedAt', 'voidedBy']));
+        allow delete: if isAdmin();
+      }
+
+      // STOCK TAKEOVER — one record, created by the platform admin when the pharmacy
+      // became a separate business: the value of the stock that moved from the clinic
+      // to the pharmacy, and the price agreed. Only the platform admin can change it.
+      match /takeover/{docId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow write: if isAdmin();
+      }
+
+      // Payments against the takeover price. The pharmacy owner records each (and may
+      // void one the clinic has not confirmed); the clinic's owner confirms each when
+      // the money has arrived. Nothing is deleted.
+      match /takeoverPayments/{paymentId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if isPharmacyOwner(clinicId)
+                      && request.resource.data.status == 'recorded'
+                      && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.amount is number && request.resource.data.amount > 0
+                      && exists(/databases/$(database)/documents/pharmacies/$(clinicId)/takeover/main);
+        allow update: if isAdmin()
+          || (isClinicOwnerRole(clinicId) && resource.data.status == 'recorded'
+              && request.resource.data.status == 'received'
+              && onlyChangedTo(['status', 'receivedDate', 'receivedAt', 'receivedBy', 'receivedByName']))
+          || (isPharmacyOwner(clinicId) && resource.data.status == 'recorded'
+              && request.resource.data.status == 'voided'
+              && onlyChangedTo(['status', 'voidReason', 'voidedAt', 'voidedBy']));
+        allow delete: if isAdmin();
+      }
+
+      // Pharmacy settings documents (custom expense categories).
+      match /settings/{settingId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create, update: if isPharmacyOwner(clinicId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+
+      // ── Settlement between the pharmacy and the clinic ───────────────────
+      // TERMS: one side proposes, the OTHER side agrees. Versions are never edited
+      // or deleted — only agreed / rejected (by the other side) or withdrawn (by
+      // the proposer), and only while still 'proposed'.
+      match /terms/{termId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if request.resource.data.status == 'proposed'
+                      && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.basis in ['fixed', 'percentSales', 'percentSalesGross', 'percentProfit', 'percentProfitGst']
+                      && request.resource.data.value is number && request.resource.data.value > 0
+                      && (request.resource.data.basis == 'fixed' || request.resource.data.value <= 100)
+                      && ((request.resource.data.proposedBySide == 'pharmacy' && isPharmacyOwner(clinicId))
+                          || (request.resource.data.proposedBySide == 'clinic' && isClinicOwnerRole(clinicId)));
+        allow update: if isAdmin()
+          || (resource.data.status == 'proposed' && (
+                (((resource.data.proposedBySide == 'pharmacy' && isClinicOwnerRole(clinicId))
+                  || (resource.data.proposedBySide == 'clinic' && isPharmacyOwner(clinicId)))
+                 && ((request.resource.data.status == 'agreed'
+                      && onlyChangedTo(['status', 'agreedAt', 'agreedBy', 'agreedByName']))
+                     || (request.resource.data.status == 'rejected'
+                         && onlyChangedTo(['status', 'rejectReason', 'rejectedAt', 'rejectedBy', 'rejectedByName']))))
+                || (((resource.data.proposedBySide == 'pharmacy' && isPharmacyOwner(clinicId))
+                     || (resource.data.proposedBySide == 'clinic' && isClinicOwnerRole(clinicId)))
+                    && request.resource.data.status == 'withdrawn'
+                    && onlyChangedTo(['status', 'withdrawnAt']))));
+        allow delete: if isAdmin();
+      }
+
+      // SHARED COSTS (rent, electricity, incentive, staff payment ...) split between the
+      // pharmacy and the clinic. A cost term works like settlement terms: one side
+      // proposes, the OTHER side agrees. Versions are never edited or deleted.
+      match /costHeads/{headId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if request.resource.data.status == 'proposed'
+                      && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.name is string && request.resource.data.name.size() > 0
+                      && request.resource.data.name.size() <= 80
+                      && request.resource.data.frequency in ['monthly', 'quarterly', 'halfyearly', 'yearly']
+                      && request.resource.data.amountMode in ['fixed', 'variable']
+                      && request.resource.data.pharmacyPct is number
+                      && request.resource.data.pharmacyPct >= 0 && request.resource.data.pharmacyPct <= 100
+                      && request.resource.data.effectiveFrom is string
+                      && (request.resource.data.amountMode == 'variable'
+                          || (request.resource.data.amount is number && request.resource.data.amount > 0))
+                      && ((request.resource.data.proposedBySide == 'pharmacy' && isPharmacyOwner(clinicId))
+                          || (request.resource.data.proposedBySide == 'clinic' && isClinicOwnerRole(clinicId)));
+        allow update: if isAdmin()
+          || (resource.data.status == 'proposed' && (
+                (((resource.data.proposedBySide == 'pharmacy' && isClinicOwnerRole(clinicId))
+                  || (resource.data.proposedBySide == 'clinic' && isPharmacyOwner(clinicId)))
+                 && ((request.resource.data.status == 'agreed'
+                      && onlyChangedTo(['status', 'agreedAt', 'agreedBy', 'agreedByName']))
+                     || (request.resource.data.status == 'rejected'
+                         && onlyChangedTo(['status', 'rejectReason', 'rejectedAt', 'rejectedBy', 'rejectedByName']))))
+                || (((resource.data.proposedBySide == 'pharmacy' && isPharmacyOwner(clinicId))
+                     || (resource.data.proposedBySide == 'clinic' && isClinicOwnerRole(clinicId)))
+                    && request.resource.data.status == 'withdrawn'
+                    && onlyChangedTo(['status', 'withdrawnAt']))));
+        allow delete: if isAdmin();
+      }
+
+      // STAFF INCENTIVE RATE (a % of each employee's pharmacy sales, with or without GST):
+      // one side proposes, the OTHER side agrees. Versions are never edited or deleted.
+      match /incentiveRates/{rateId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if request.resource.data.status == 'proposed'
+                      && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.pct is number
+                      && request.resource.data.pct > 0 && request.resource.data.pct <= 100
+                      && request.resource.data.gstMode in ['incl', 'excl']
+                      && request.resource.data.effectiveFrom is string
+                      && ((request.resource.data.proposedBySide == 'pharmacy' && isPharmacyOwner(clinicId))
+                          || (request.resource.data.proposedBySide == 'clinic' && isClinicOwnerRole(clinicId)));
+        allow update: if isAdmin()
+          || (resource.data.status == 'proposed' && (
+                (((resource.data.proposedBySide == 'pharmacy' && isClinicOwnerRole(clinicId))
+                  || (resource.data.proposedBySide == 'clinic' && isPharmacyOwner(clinicId)))
+                 && ((request.resource.data.status == 'agreed'
+                      && onlyChangedTo(['status', 'agreedAt', 'agreedBy', 'agreedByName']))
+                     || (request.resource.data.status == 'rejected'
+                         && onlyChangedTo(['status', 'rejectReason', 'rejectedAt', 'rejectedBy', 'rejectedByName']))))
+                || (((resource.data.proposedBySide == 'pharmacy' && isPharmacyOwner(clinicId))
+                     || (resource.data.proposedBySide == 'clinic' && isClinicOwnerRole(clinicId)))
+                    && request.resource.data.status == 'withdrawn'
+                    && onlyChangedTo(['status', 'withdrawnAt']))));
+        allow delete: if isAdmin();
+      }
+
+      // PROMOTIONS & OFFERS (patient discounts, staff extra-incentive offers): set by the pharmacy owner alone;
+      // the pharmacy team can read them to apply at billing, and the clinic's owner/admin can look.
+      match /offers/{offerId} {
+        allow read: if isPharmacyMember(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create, update: if isPharmacyOwner(clinicId)
+                      && request.resource.data.kind in ['customer', 'incentive']
+                      && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80;
+        allow delete: if isPharmacyOwner(clinicId) || isAdmin();
+      }
+
+      // Each employee's product incentive for a month, copied from the pharmacy's invoices so the
+      // clinic's payroll screens can read it without seeing the invoices. Written by either owner
+      // while the month is still open; frozen once the month's statement is finalized.
+      match /incentiveSummary/{ym} {
+        allow read: if isPharmacyOwner(clinicId)
+                    || clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk'])
+                    || isAdmin();
+        allow create, update: if (isPharmacyOwner(clinicId) || isClinicOwnerRole(clinicId))
+                    && request.resource.data.month == ym
+                    && request.resource.data.total is number
+                    && !pharmacyMonthLocked(clinicId, ym);
+        allow delete: if isAdmin();
+      }
+
+      // STAFF PAYMENT PLAN (which clinic staff also work at the pharmacy, and the % of their time): one side proposes,
+      // the OTHER side agrees. Versions are never edited or deleted.
+      match /staffPlans/{planId} {
+        allow read: if isPharmacyOwner(clinicId)
+                    || clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk'])
+                    || isAdmin();
+        allow create: if request.resource.data.status == 'proposed'
+                      && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.staff is list
+                      && request.resource.data.staff.size() > 0 && request.resource.data.staff.size() <= 50
+                      && request.resource.data.effectiveFrom is string
+                      && ((request.resource.data.proposedBySide == 'pharmacy' && isPharmacyOwner(clinicId))
+                          || (request.resource.data.proposedBySide == 'clinic' && isClinicOwnerRole(clinicId)));
+        allow update: if isAdmin()
+          || (resource.data.status == 'proposed' && (
+                (((resource.data.proposedBySide == 'pharmacy' && isClinicOwnerRole(clinicId))
+                  || (resource.data.proposedBySide == 'clinic' && isPharmacyOwner(clinicId)))
+                 && ((request.resource.data.status == 'agreed'
+                      && onlyChangedTo(['status', 'agreedAt', 'agreedBy', 'agreedByName']))
+                     || (request.resource.data.status == 'rejected'
+                         && onlyChangedTo(['status', 'rejectReason', 'rejectedAt', 'rejectedBy', 'rejectedByName']))))
+                || (((resource.data.proposedBySide == 'pharmacy' && isPharmacyOwner(clinicId))
+                     || (resource.data.proposedBySide == 'clinic' && isClinicOwnerRole(clinicId)))
+                    && request.resource.data.status == 'withdrawn'
+                    && onlyChangedTo(['status', 'withdrawnAt']))));
+        allow delete: if isAdmin();
+      }
+
+      // Each shared staff member's pay for a month (after attendance deductions) × their % at the pharmacy, written by the
+      // clinic's payroll when it finalizes the month, so the pharmacy sees the cost without seeing payroll. Frozen once settled.
+      match /staffPaySummary/{ym} {
+        allow read: if isPharmacyOwner(clinicId)
+                    || clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk'])
+                    || isAdmin();
+        allow create, update: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager'])
+                    && request.resource.data.month == ym
+                    && request.resource.data.total is number
+                    && !pharmacyMonthLocked(clinicId, ym);
+        allow delete: if isAdmin();
+      }
+
+      // The amount for one month of a shared cost. Either owner may enter it while the
+      // month is open; it can be voided (with a reason) but never deleted. The clinic's
+      // owner may mark it once the clinic's share has been put in the clinic's expenses.
+      match /costEntries/{entryId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if (isPharmacyOwner(clinicId) || isClinicOwnerRole(clinicId))
+                      && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.status == 'active'
+                      && request.resource.data.amount is number && request.resource.data.amount > 0
+                      && request.resource.data.month is string
+                      && !pharmacyMonthLocked(clinicId, request.resource.data.month);
+        allow update: if isAdmin()
+          || ((isPharmacyOwner(clinicId) || isClinicOwnerRole(clinicId))
+              && resource.data.status == 'active'
+              && !pharmacyMonthLocked(clinicId, resource.data.month)
+              && request.resource.data.status == 'voided'
+              && onlyChangedTo(['status', 'voidReason', 'voidedAt', 'voidedBy', 'voidedByName']))
+          || (isClinicOwnerRole(clinicId)
+              && resource.data.status == 'active'
+              && resource.data.get('clinicExpenseId', null) == null
+              && onlyChangedTo(['clinicExpenseId', 'clinicPostedAt', 'clinicPostedBy']));
+        allow delete: if isAdmin();
+      }
+
+      // MANUAL OVERRIDE of a computed / automatic shared-cost amount for one open month.
+      // Only the CLINIC's owner can ask; only the PHARMACY owner can approve or decline.
+      // Once approved it replaces the worked-out amount; either owner can revoke it while the month is open.
+      match /costOverrides/{ovId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if isClinicOwnerRole(clinicId)
+                      && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.status == 'requested'
+                      && request.resource.data.amount is number && request.resource.data.amount > 0
+                      && request.resource.data.month is string
+                      && !pharmacyMonthLocked(clinicId, request.resource.data.month);
+        allow update: if isAdmin()
+          || (isPharmacyOwner(clinicId) && resource.data.status == 'requested'
+              && !pharmacyMonthLocked(clinicId, resource.data.month)
+              && request.resource.data.status in ['approved', 'declined']
+              && onlyChangedTo(['status', 'decidedAt', 'decidedBy', 'decidedByName', 'declineReason']))
+          || (isClinicOwnerRole(clinicId) && resource.data.status == 'requested'
+              && request.resource.data.status == 'withdrawn'
+              && onlyChangedTo(['status', 'withdrawnAt']))
+          || ((isPharmacyOwner(clinicId) || isClinicOwnerRole(clinicId)) && resource.data.status == 'approved'
+              && !pharmacyMonthLocked(clinicId, resource.data.month)
+              && request.resource.data.status == 'revoked'
+              && onlyChangedTo(['status', 'revokedAt', 'revokedBy', 'revokedByName']));
+        allow delete: if isAdmin();
+      }
+
+      // MANUAL OVERRIDE OF A MONTH'S SALES AND/OR SHARE for one open month (e.g. sales not yet entered, or a different
+      // split for a month the agreed terms cannot reach). The clinic's owner asks; the pharmacy owner approves.
+      match /monthAdjustments/{adjId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if isClinicOwnerRole(clinicId)
+                      && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.status == 'requested'
+                      && request.resource.data.month is string
+                      && !pharmacyMonthLocked(clinicId, request.resource.data.month);
+        allow update: if isAdmin()
+          || (isPharmacyOwner(clinicId) && resource.data.status == 'requested'
+              && !pharmacyMonthLocked(clinicId, resource.data.month)
+              && request.resource.data.status in ['approved', 'declined']
+              && onlyChangedTo(['status', 'decidedAt', 'decidedBy', 'decidedByName', 'declineReason']))
+          || (isClinicOwnerRole(clinicId) && resource.data.status == 'requested'
+              && request.resource.data.status == 'withdrawn'
+              && onlyChangedTo(['status', 'withdrawnAt']))
+          || ((isPharmacyOwner(clinicId) || isClinicOwnerRole(clinicId)) && resource.data.status == 'approved'
+              && !pharmacyMonthLocked(clinicId, resource.data.month)
+              && request.resource.data.status == 'revoked'
+              && onlyChangedTo(['status', 'revokedAt', 'revokedBy', 'revokedByName']));
+        allow delete: if isAdmin();
+      }
+
+      // STATEMENTS, one per month (document id = 'YYYY-MM').
+      //   prepared  draft, refreshable           (pharmacy owner)
+      //   open      finalized + locked, balance due   (pharmacy owner)
+      //   settled   finalized, balance exactly zero   (pharmacy owner)
+      //   carried   closed; its balance moved into the next month (pharmacy owner)
+      // 'adjustment' is the PLATFORM ADMIN's alone: the pharmacy owner can neither set
+      // nor change it. Payments live in their own collection below, so each one can
+      // be confirmed separately by the clinic's owner.
+      match /settlements/{ym} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if isAdmin()
+          || (isPharmacyOwner(clinicId) && request.resource.data.status == 'prepared'
+              && request.resource.data.get('adjustment', 0) == 0);
+        allow update: if isAdmin()
+          // refresh a draft (the platform adjustment must not move)
+          || (isPharmacyOwner(clinicId) && resource.data.status == 'prepared'
+              && request.resource.data.status == 'prepared'
+              && request.resource.data.get('adjustment', 0) == resource.data.get('adjustment', 0))
+          // finalize: lock the month and take in last month's unpaid balance
+          || (isPharmacyOwner(clinicId) && resource.data.status == 'prepared'
+              && request.resource.data.status in ['open', 'settled']
+              && onlyChangedTo(['status', 'carriedForward', 'carriedFrom', 'finalizedAt', 'finalizedBy', 'finalizedByName', 'settledAt']))
+          // a payment brings the balance to zero, or a voided one puts it back
+          || ((isPharmacyOwner(clinicId) || isClinicOwnerRole(clinicId)) && resource.data.status == 'open'
+              && request.resource.data.status == 'settled' && onlyChangedTo(['status', 'settledAt']))
+          || (isPharmacyOwner(clinicId) && resource.data.status == 'settled'
+              && request.resource.data.status == 'open' && onlyChangedTo(['status', 'settledAt']))
+          // the next month was finalized: close this one, carrying its balance forward
+          || (isPharmacyOwner(clinicId) && resource.data.status == 'open'
+              && request.resource.data.status == 'carried' && onlyChangedTo(['status', 'carriedBalance', 'carriedTo', 'carriedAt']));
+        allow delete: if isAdmin();
+      }
+
+      // PAYMENTS: the pharmacy may pay a month in parts. The pharmacy owner records
+      // each one (only into a month that is open), the clinic's owner confirms each
+      // when the money has actually arrived, and the pharmacy owner may void one that
+      // has not been confirmed yet. Nothing is ever deleted.
+      match /payments/{paymentId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if isPharmacyOwner(clinicId)
+                      && request.resource.data.status == 'recorded'
+                      && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.amount is number && request.resource.data.amount > 0
+                      && request.resource.data.month is string
+                      && exists(/databases/$(database)/documents/pharmacies/$(clinicId)/settlements/$(request.resource.data.month))
+                      && get(/databases/$(database)/documents/pharmacies/$(clinicId)/settlements/$(request.resource.data.month)).data.status == 'open';
+        // The clinic's owner may also enter money that has ALREADY reached the clinic (a part or full payment), straight as 'received'.
+        allow create: if isClinicOwnerRole(clinicId)
+                      && request.resource.data.status == 'received'
+                      && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.receivedBy == request.auth.uid
+                      && request.resource.data.amount is number && request.resource.data.amount > 0
+                      && request.resource.data.month is string
+                      && exists(/databases/$(database)/documents/pharmacies/$(clinicId)/settlements/$(request.resource.data.month))
+                      && get(/databases/$(database)/documents/pharmacies/$(clinicId)/settlements/$(request.resource.data.month)).data.status == 'open';
+        allow update: if isAdmin()
+          || (isClinicOwnerRole(clinicId) && resource.data.status == 'recorded'
+              && request.resource.data.status == 'received'
+              && onlyChangedTo(['status', 'receivedDate', 'receivedAt', 'receivedBy', 'receivedByName']))
+          || (isPharmacyOwner(clinicId) && resource.data.status == 'recorded'
+              && request.resource.data.status == 'voided'
+              && get(/databases/$(database)/documents/pharmacies/$(clinicId)/settlements/$(resource.data.month)).data.status in ['open', 'settled']
+              && onlyChangedTo(['status', 'voidReason', 'voidedAt', 'voidedBy', 'voidedByName']));
+        allow delete: if isAdmin();
+      }
+
+      // AUDIT LOG of platform-admin corrections. Written only by the platform admin,
+      // readable by the pharmacy owner and the clinic's owner/admin, and immutable —
+      // not even the platform admin can edit or remove an entry.
+      match /audit/{auditId} {
+        allow read: if isPharmacyOwner(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if isAdmin();
+        allow update, delete: if false;
+      }
+
+      // Month locks: written when a statement is finalized. Readable by the whole
+      // pharmacy team so their screens can show why a month is closed.
+      match /locks/{ym} {
+        allow read: if isPharmacyMember(clinicId) || isClinicViewer(clinicId) || isAdmin();
+        allow create: if isPharmacyOwner(clinicId) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      // Invoices are never deleted and their items/amounts never edited:
+      // edit = customer, payment and notes only; cancel = once, with a reason.
+      match /invoices/{invoiceId} {
+        allow read: if isPharmacyMember(clinicId) || isClinicViewer(clinicId) || pharmacyShared(clinicId) || isAdmin();
+        allow create: if hasPharmacyPerm(clinicId, 'sell') && request.resource.data.createdBy == request.auth.uid;
+        allow update: if isAdmin()
+          || (hasPharmacyPerm(clinicId, 'editInvoice') && resource.data.status != 'cancelled'
+              && onlyChangedTo(['customer', 'paymentMode', 'amountPaid', 'payStatus', 'payments', 'notes', 'updatedAt']))
+          // Receiving a (part-)payment is a counter job: anyone who can sell may add money to an invoice,
+          // but only upward and never beyond the invoice total. Removing or lowering payments needs editInvoice.
+          || (hasPharmacyPerm(clinicId, 'sell') && resource.data.status != 'cancelled'
+              && onlyChangedTo(['payments', 'paymentMode', 'amountPaid', 'payStatus', 'updatedAt'])
+              && request.resource.data.amountPaid is number
+              && request.resource.data.amountPaid >= resource.data.get('amountPaid', 0)
+              && request.resource.data.amountPaid <= resource.data.total + 0.009)
+          // Editing a saved invoice in place (items, sold-by, discount, date, customer, notes). Which part a
+          // person may change follows the permissions the pharmacy owner ticked. A settled month is closed,
+          // both the month the invoice is in and the month it is moved to. Payments never exceed the new total.
+          || (resource.data.status != 'cancelled'
+              && (hasPharmacyPerm(clinicId, 'editItems') || hasPharmacyPerm(clinicId, 'editSoldBy') || hasPharmacyPerm(clinicId, 'editDiscount') || hasPharmacyPerm(clinicId, 'editDate'))
+              && onlyChangedTo(['date', 'lines', 'subtotal', 'discount', 'discountType', 'discountValue', 'discountBasis', 'total', 'taxable', 'gstAmount',
+                                'cgst', 'sgst', 'igst', 'costTotal', 'payments', 'paymentMode', 'amountPaid', 'payStatus', 'customer', 'notes',
+                                'editLog', 'editCount', 'updatedAt'])
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lines'])
+                  || hasPharmacyPerm(clinicId, 'editItems') || hasPharmacyPerm(clinicId, 'editSoldBy'))
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['discountType', 'discountValue', 'discountBasis'])
+                  || hasPharmacyPerm(clinicId, 'editDiscount'))
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['date'])
+                  || hasPharmacyPerm(clinicId, 'editDate'))
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['customer', 'notes'])
+                  || hasPharmacyPerm(clinicId, 'editInvoice'))
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lines', 'discountType', 'discountValue', 'discountBasis', 'total', 'date'])
+                  || (!pharmacyMonthLocked(clinicId, ymOf(resource.data.date)) && !pharmacyMonthLocked(clinicId, ymOf(request.resource.data.date))))
+              && request.resource.data.amountPaid <= request.resource.data.total + 0.009)
+          || (hasPharmacyPerm(clinicId, 'cancelInvoice') && resource.data.status != 'cancelled'
+              && request.resource.data.status == 'cancelled'
+              && !pharmacyMonthLocked(clinicId, ymOf(resource.data.date))
+              && onlyChangedTo(['status', 'cancelReason', 'cancelledAt', 'cancelledBy', 'cancelledByName']));
+        allow delete: if isAdmin();
       }
     }
 
