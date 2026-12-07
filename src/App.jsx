@@ -133,7 +133,7 @@ const SUBMISSION_TYPES={
   event:{
     label:"Event",
     icon:"📅",
-    color:"#0d6b6e",
+    color:"#50051B",
     targetCollection:"events",
     openToAll:true, // anyone signed in can submit
     description:"Conferences, workshops, webinars — relevant to aesthetic medicine.",
@@ -164,7 +164,7 @@ const SUBMISSION_TYPES={
   article:{
     label:"Article",
     icon:"📰",
-    color:"#0d6b6e",
+    color:"#50051B",
     targetCollection:"articles",
     openToAll:false, // Content Contributors only
     description:"Write or share an educational article on aesthetic medicine topics.",
@@ -188,7 +188,7 @@ const SUBMISSION_TYPES={
   video:{
     label:"Video",
     icon:"🎥",
-    color:"#c8a84e",
+    color:"#C6A15B",
     targetCollection:"videos",
     openToAll:false,
     description:"Share an educational YouTube video.",
@@ -261,8 +261,8 @@ function canSubmitType(typeKey, user, profile) {
 // ═══ TIER SYSTEM — sticky badges based on lifetime points ═══
 const TIERS=[
   {id:"beginner",label:"Beginner",min:0,max:499,color:"#888",bg:"#f0f0f0"},
-  {id:"contributor",label:"Contributor",min:500,max:1999,color:"#0d6b6e",bg:"#e1f5ee"},
-  {id:"pro",label:"Pro",min:2000,max:4999,color:"#785f1e",bg:"#fdf6e3"},
+  {id:"contributor",label:"Contributor",min:500,max:1999,color:"#50051B",bg:"#F6EBEE"},
+  {id:"pro",label:"Pro",min:2000,max:4999,color:"#785f1e",bg:"#FBF6EA"},
   {id:"expert",label:"Expert",min:5000,max:9999,color:"#7a3e9a",bg:"#f3e8ff"},
   {id:"master",label:"Master",min:10000,max:Infinity,color:"#b91c1c",bg:"#fef2f2"}
 ];
@@ -359,7 +359,7 @@ const EDIT_ROLES=["owner","director","admin","manager","editor"]; // roles that 
 // Difficulty-specific theming — used across intro, taking, and result views
 const DIFF_THEME={
   Easy:{color:"#1a7d42",bg:"#e8f5e9",bgLight:"linear-gradient(135deg,#e8f5e9,#f0faf3)",border:"#4caf50",label:"🟢"},
-  Moderate:{color:"#b8860b",bg:"#fff8e1",bgLight:"linear-gradient(135deg,#fff8e1,#fdf6e3)",border:"#c8a84e",label:"🟡"},
+  Moderate:{color:"#b8860b",bg:"#fff8e1",bgLight:"linear-gradient(135deg,#fff8e1,#FBF6EA)",border:"#C6A15B",label:"🟡"},
   Hard:{color:"#c0392b",bg:"#fdecea",bgLight:"linear-gradient(135deg,#fdecea,#fef5f5)",border:"#e57373",label:"🔴"},
 };
 
@@ -937,17 +937,17 @@ const BRAND={name:"SKINARIO",tagline:"Professional Aesthetic & Cosmetology Commu
 // regardless of which mirror domain the user is currently browsing on.
 const SITE_URL="https://skinario.app";
 
-const T={bg:"#f8f7f4",white:"#fff",teal:"#0d6b6e",tealL:"#1ab5a5",tealBg:"#e1f5ee",gold:"#c8a84e",goldBg:"#fdf6e3",goldD:"#a08030",txt:"#1a1a1a",txt2:"#555",mute:"#999",light:"#bbb",border:"#e8e6e0",ok:"#1a7d42",okBg:"#e1f9ec",err:"#c0392b",errBg:"#fde8e8",warn:"#854f0b",warnBg:"#fef3e2",
-  card:{background:"#fff",border:"1px solid #e8e6e0",borderRadius:14,padding:20,marginBottom:14},
-  btn:{padding:"10px 22px",background:"#0d6b6e",color:"#fff",border:"none",borderRadius:10,fontWeight:600,cursor:"pointer",fontSize:".88rem",fontFamily:"inherit"},
-  btnO:{padding:"10px 22px",background:"#fff",color:"#0d6b6e",border:"1px solid #0d6b6e",borderRadius:10,fontWeight:500,cursor:"pointer",fontSize:".88rem",fontFamily:"inherit"},
+const T={bg:"#F7F7F5",white:"#fff",teal:"#50051B",tealL:"#8C2A45",tealBg:"#F6EBEE",gold:"#C6A15B",goldBg:"#FBF6EA",goldD:"#8F7133",txt:"#202124",txt2:"#555",mute:"#999",light:"#bbb",border:"#E8E5E1",ok:"#1a7d42",okBg:"#e1f9ec",err:"#c0392b",errBg:"#fde8e8",warn:"#854f0b",warnBg:"#fef3e2",
+  card:{background:"#fff",border:"1px solid #E8E5E1",borderRadius:14,padding:20,marginBottom:14},
+  btn:{padding:"10px 22px",background:"#50051B",color:"#fff",border:"none",borderRadius:10,fontWeight:600,cursor:"pointer",fontSize:".88rem",fontFamily:"inherit"},
+  btnO:{padding:"10px 22px",background:"#fff",color:"#50051B",border:"1px solid #50051B",borderRadius:10,fontWeight:500,cursor:"pointer",fontSize:".88rem",fontFamily:"inherit"},
   btnSm:{padding:"6px 14px",fontSize:".78rem",borderRadius:8},
-  btnGold:{padding:"10px 22px",background:"linear-gradient(135deg,#c8a84e,#a08030)",color:"#fff",border:"none",borderRadius:10,fontWeight:600,cursor:"pointer",fontSize:".88rem",fontFamily:"inherit"},
+  btnGold:{padding:"10px 22px",background:"linear-gradient(135deg,#C6A15B,#8F7133)",color:"#fff",border:"none",borderRadius:10,fontWeight:600,cursor:"pointer",fontSize:".88rem",fontFamily:"inherit"},
   btnDanger:{padding:"6px 14px",background:"#fde8e8",color:"#c0392b",border:"1px solid #f0c0c0",borderRadius:8,cursor:"pointer",fontSize:".75rem",fontFamily:"inherit"},
-  inp:{width:"100%",padding:"11px 14px",background:"#fff",border:"1px solid #e8e6e0",borderRadius:10,color:"#1a1a1a",fontSize:".9rem",fontFamily:"inherit",boxSizing:"border-box"},
-  txa:{width:"100%",padding:"11px 14px",background:"#fff",border:"1px solid #e8e6e0",borderRadius:10,color:"#1a1a1a",fontSize:".9rem",fontFamily:"inherit",boxSizing:"border-box",resize:"vertical",minHeight:80},
+  inp:{width:"100%",padding:"11px 14px",background:"#fff",border:"1px solid #E8E5E1",borderRadius:10,color:"#202124",fontSize:".9rem",fontFamily:"inherit",boxSizing:"border-box"},
+  txa:{width:"100%",padding:"11px 14px",background:"#fff",border:"1px solid #E8E5E1",borderRadius:10,color:"#202124",fontSize:".9rem",fontFamily:"inherit",boxSizing:"border-box",resize:"vertical",minHeight:80},
   tag:(bg,cl)=>({fontSize:".7rem",padding:"3px 10px",borderRadius:16,fontWeight:500,background:bg,color:cl,display:"inline-block"}),
-  av:(sz,bg,cl)=>({width:sz,height:sz,minWidth:sz,borderRadius:"50%",background:bg||"#e1f5ee",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,color:cl||"#0d6b6e",fontSize:sz*.3})};
+  av:(sz,bg,cl)=>({width:sz,height:sz,minWidth:sz,borderRadius:"50%",background:bg||"#F6EBEE",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,color:cl||"#50051B",fontSize:sz*.3})};
 
 const Logo=({size})=><img src={BRAND.logo} alt="SKINARIO" style={{height:size,width:"auto",objectFit:"contain"}}/>;
 
@@ -999,7 +999,7 @@ const ShareBar=({title,url,description,itemId,itemType,currentUser,prof,onSaveTo
 const renderTextWithMentions=(text)=>{
   if(!text)return text;
   const parts=text.split(/(@[a-zA-Z][a-zA-Z0-9._]{1,30})/g);
-  return parts.map((p,i)=>p==="@everyone"?<span key={i} style={{color:"#fff",fontWeight:700,background:"linear-gradient(135deg,#0d6b6e,#c8a84e)",padding:"2px 8px",borderRadius:6,fontSize:".82rem"}}>@everyone</span>:p.startsWith("@")?<span key={i} style={{color:T.teal,fontWeight:600,background:T.tealBg,padding:"1px 5px",borderRadius:4}}>{p}</span>:p);
+  return parts.map((p,i)=>p==="@everyone"?<span key={i} style={{color:"#fff",fontWeight:700,background:"linear-gradient(135deg,#50051B,#C6A15B)",padding:"2px 8px",borderRadius:6,fontSize:".82rem"}}>@everyone</span>:p.startsWith("@")?<span key={i} style={{color:T.teal,fontWeight:600,background:T.tealBg,padding:"1px 5px",borderRadius:4}}>{p}</span>:p);
 };
 
 // ═══ MENTION INPUT — input with @ autocomplete dropdown ═══
@@ -1054,7 +1054,7 @@ const MentionInput=({value,onChange,onSubmit,placeholder,allUsers,style})=>{
     {matches.length>0&&<div style={{position:"absolute",bottom:"calc(100% + 4px)",left:0,right:0,background:"#fff",border:"1px solid "+T.border,borderRadius:8,boxShadow:"0 4px 16px rgba(0,0,0,0.12)",zIndex:200,maxHeight:240,overflowY:"auto"}}>
       <div style={{padding:"5px 10px",fontSize:".66rem",color:T.mute,letterSpacing:1,textTransform:"uppercase",fontWeight:600,borderBottom:"1px solid "+T.border}}>Mention</div>
       {matches.map((u,i)=><div key={u.id} onMouseDown={(e)=>{e.preventDefault();insertMention(u)}} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 10px",cursor:"pointer",background:i===selIdx?T.tealBg:"#fff",fontSize:".82rem",borderBottom:u.isEveryone?"1px solid "+T.border:"none"}}>
-        {u.isEveryone?<div style={{width:26,height:26,borderRadius:"50%",background:"linear-gradient(135deg,#0d6b6e,#c8a84e)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:".8rem",color:"#fff"}}>👥</div>:u.photo?<img src={u.photo} style={{width:26,height:26,borderRadius:"50%",objectFit:"cover"}}/>:<div style={T.av(26,T.tealBg,T.teal)}>{u.initials||"?"}</div>}
+        {u.isEveryone?<div style={{width:26,height:26,borderRadius:"50%",background:"linear-gradient(135deg,#50051B,#C6A15B)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:".8rem",color:"#fff"}}>👥</div>:u.photo?<img src={u.photo} style={{width:26,height:26,borderRadius:"50%",objectFit:"cover"}}/>:<div style={T.av(26,T.tealBg,T.teal)}>{u.initials||"?"}</div>}
         <div style={{flex:1,minWidth:0}}>
           <div style={{fontWeight:u.isEveryone?700:500,color:u.isEveryone?T.teal:T.txt,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{u.name}</div>
           {u.isEveryone?<div style={{fontSize:".68rem",color:T.mute}}>Notify all members (admin only)</div>:u.degree&&<div style={{fontSize:".7rem",color:T.mute,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{u.degree}</div>}
@@ -1197,7 +1197,7 @@ function renderMarkdownToHtml(src){
     // Blockquote (> )
     if(/^&gt;\s+/.test(line)){
       closeLists();
-      if(!inBq){out.push("<blockquote style=\"margin:8px 0;padding:8px 14px;border-left:3px solid #c8a84e;background:#fdf6e3;color:#785f1e;font-style:italic;border-radius:0 6px 6px 0\">");inBq=true}
+      if(!inBq){out.push("<blockquote style=\"margin:8px 0;padding:8px 14px;border-left:3px solid #C6A15B;background:#FBF6EA;color:#785f1e;font-style:italic;border-radius:0 6px 6px 0\">");inBq=true}
       out.push(line.replace(/^&gt;\s+/,"")+"<br/>");
       continue;
     }
@@ -1289,7 +1289,7 @@ const MarkdownEditor=({value,onChange,placeholder,rows=4,style={}})=>{
       <button type="button" onClick={()=>prefix("## ")} title="Heading" style={btnStyle}>H2</button>
       <button type="button" onClick={()=>prefix("- ")} title="Bullet list" style={btnStyle}>• List</button>
       <button type="button" onClick={()=>prefix("1. ")} title="Numbered list" style={btnStyle}>1. List</button>
-      <button type="button" onClick={()=>prefix("> ")} title="Blockquote / callout" style={{...btnStyle,borderLeft:"3px solid #c8a84e",color:"#785f1e"}}>❝ Quote</button>
+      <button type="button" onClick={()=>prefix("> ")} title="Blockquote / callout" style={{...btnStyle,borderLeft:"3px solid #C6A15B",color:"#785f1e"}}>❝ Quote</button>
       <div style={{flex:1}}/>
       <button type="button" onClick={()=>setPreview(!preview)} title="Toggle preview" style={{...btnStyle,background:preview?T.tealBg:"#fff",color:preview?T.teal:T.txt,fontWeight:preview?700:600}}>{preview?"✏️ Edit":"👁 Preview"}</button>
     </div>
@@ -1406,7 +1406,7 @@ const BlockFmtBar=({onWrap,onPrefix})=>{
       <div style={{width:1,height:14,background:T.border,margin:"0 1px"}}/>
       <button type="button" onClick={()=>onPrefix("- ")} title="Bullet list" style={b}>• List</button>
       <button type="button" onClick={()=>onPrefix("1. ")} title="Numbered list" style={b}>1.</button>
-      <button type="button" onClick={()=>onPrefix("> ")} title="Blockquote / callout" style={{...b,borderLeft:"2px solid #c8a84e",color:"#785f1e"}}>❝</button>
+      <button type="button" onClick={()=>onPrefix("> ")} title="Blockquote / callout" style={{...b,borderLeft:"2px solid #C6A15B",color:"#785f1e"}}>❝</button>
     </div>
   );
 };
@@ -1497,7 +1497,7 @@ const BlockEditor = ({ blocks, onChange, uploadPath = "article-blocks" }) => {
           {/* Block wrapper */}
           <div style={{ position: "relative", padding: "10px 14px 10px 42px", borderTop: "1px solid " + T.border, background: "#fff" }}>
             {/* Left: block type indicator */}
-            <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 36, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, background: block.type === "image" ? "#f4eeff" : block.type === "heading" ? "#fffbea" : "#f0fbfa", borderRight: "1px solid " + T.border }}>
+            <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 36, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, background: block.type === "image" ? "#f4eeff" : block.type === "heading" ? "#fffbea" : "#FBF3F5", borderRight: "1px solid " + T.border }}>
               <span style={{ fontSize: ".85rem" }}>{block.type === "image" ? "🖼" : block.type === "heading" ? "H" : "¶"}</span>
             </div>
 
@@ -2156,8 +2156,8 @@ const IGPostGenerator = ({ item, type, onClose, onQuizImageCached }) => {
 
   const typeMeta = {
     article: { label: "ARTICLE", icon: "📰", color: "#4a1f3d", tags: ["#article", "#clinicalreading"] },
-    quiz:    { label: "DAILY QUIZ", icon: "🧠", color: "#0d6b6e", tags: ["#dailyquiz", "#clinicaltest"] },
-    case:    { label: "CLINICAL CASE", icon: "🔬", color: "#a08030", tags: ["#clinicalcase", "#peerlearning"] },
+    quiz:    { label: "DAILY QUIZ", icon: "🧠", color: "#50051B", tags: ["#dailyquiz", "#clinicaltest"] },
+    case:    { label: "CLINICAL CASE", icon: "🔬", color: "#8F7133", tags: ["#clinicalcase", "#peerlearning"] },
     video:   { label: "VIDEO", icon: "🎥", color: "#7a3e9a", tags: ["#videomasterclass", "#cme"] },
     news:    { label: "NEWS", icon: "📡", color: "#c0392b", tags: ["#aestheticnews", "#industry"] },
   };
@@ -2335,7 +2335,7 @@ const IGPostGenerator = ({ item, type, onClose, onQuizImageCached }) => {
         } catch {}
       }
       if (authorBits.length) {
-        ctx.fillStyle = "#c8a84e";
+        ctx.fillStyle = "#C6A15B";
         ctx.font = "italic 26px Georgia, serif";
         ctx.fillText(authorBits.join(" · "), 60, SIZE - 240);
       }
@@ -2348,10 +2348,10 @@ const IGPostGenerator = ({ item, type, onClose, onQuizImageCached }) => {
       ctx.font = "300 52px Georgia, serif";
       ctx.textBaseline = "middle";
       ctx.fillText("S K I N A R I O", 60, bandY + 48);
-      ctx.fillStyle = "#c8a84e";
+      ctx.fillStyle = "#C6A15B";
       ctx.font = "700 16px 'Helvetica Neue', Arial, sans-serif";
       ctx.fillText("LEARN · DISCUSS · LEAD THE FIELD", 60, bandY + 98);
-      ctx.fillStyle = "#c8a84e";
+      ctx.fillStyle = "#C6A15B";
       ctx.font = "600 28px 'Helvetica Neue', Arial, sans-serif";
       ctx.textAlign = "right";
       ctx.fillText("skinario.app", SIZE - 60, bandY + 70);
@@ -2410,7 +2410,7 @@ const IGPostGenerator = ({ item, type, onClose, onQuizImageCached }) => {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }} onClick={onClose}>
       <div style={{ background: "#fff", borderRadius: 14, maxWidth: 920, width: "100%", maxHeight: "92vh", overflow: "auto", padding: 24 }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18, borderBottom: "1px solid #e8e6e0", paddingBottom: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18, borderBottom: "1px solid #E8E5E1", paddingBottom: 12 }}>
           <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0 }}>📸 Instagram post</h3>
           <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "1.4rem", cursor: "pointer", color: "#999" }}>✕</button>
         </div>
@@ -2419,12 +2419,12 @@ const IGPostGenerator = ({ item, type, onClose, onQuizImageCached }) => {
           <div>
             <div style={{ fontSize: ".7rem", color: "#999", marginBottom: 6, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase" }}>
               Preview (1080 × 1080)
-              {loadingImage && <span style={{ marginLeft: 8, color: "#0d6b6e" }}>⏳ Generating image...</span>}
+              {loadingImage && <span style={{ marginLeft: 8, color: "#50051B" }}>⏳ Generating image...</span>}
             </div>
             <div style={{ background: "#f4f1ea", borderRadius: 10, overflow: "hidden", aspectRatio: "1 / 1", position: "relative" }}>
               <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block" }} />
               {loadingImage && (
-                <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.85)", fontSize: ".88rem", color: "#0d6b6e", fontWeight: 600 }}>
+                <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.85)", fontSize: ".88rem", color: "#50051B", fontWeight: 600 }}>
                   ⏳ Generating AI image...
                 </div>
               )}
@@ -2434,15 +2434,15 @@ const IGPostGenerator = ({ item, type, onClose, onQuizImageCached }) => {
                 ⚠️ {imageError}
               </div>
             )}
-            <button onClick={handleDownload} disabled={!imageDataUrl || loadingImage} style={{ width: "100%", marginTop: 10, padding: "12px 18px", background: loadingImage ? "#ccc" : "#0d6b6e", color: "#fff", border: "none", borderRadius: 999, fontSize: ".88rem", fontWeight: 600, cursor: loadingImage ? "wait" : "pointer" }}>⬇️ Download image</button>
+            <button onClick={handleDownload} disabled={!imageDataUrl || loadingImage} style={{ width: "100%", marginTop: 10, padding: "12px 18px", background: loadingImage ? "#ccc" : "#50051B", color: "#fff", border: "none", borderRadius: 999, fontSize: ".88rem", fontWeight: 600, cursor: loadingImage ? "wait" : "pointer" }}>⬇️ Download image</button>
           </div>
 
           <div>
             <div style={{ fontSize: ".7rem", color: "#999", marginBottom: 6, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase" }}>Caption (editable)</div>
-            <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={14} style={{ width: "100%", padding: 12, borderRadius: 8, border: "1px solid #e8e6e0", fontSize: ".82rem", fontFamily: "inherit", lineHeight: 1.5, resize: "vertical", boxSizing: "border-box" }} />
+            <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={14} style={{ width: "100%", padding: 12, borderRadius: 8, border: "1px solid #E8E5E1", fontSize: ".82rem", fontFamily: "inherit", lineHeight: 1.5, resize: "vertical", boxSizing: "border-box" }} />
             <button onClick={handleCopyCaption} disabled={!caption} style={{ width: "100%", marginTop: 10, padding: "12px 18px", background: copied ? "#1a7d42" : "#4a1f3d", color: "#fff", border: "none", borderRadius: 999, fontSize: ".88rem", fontWeight: 600, cursor: "pointer", transition: "background .15s" }}>{copied ? "✓ Copied!" : "📋 Copy caption"}</button>
 
-            <div style={{ marginTop: 14, padding: "10px 12px", background: "#fdf6e3", borderLeft: "3px solid #c8a84e", borderRadius: "0 8px 8px 0", fontSize: ".74rem", lineHeight: 1.6, color: "#555" }}>
+            <div style={{ marginTop: 14, padding: "10px 12px", background: "#FBF6EA", borderLeft: "3px solid #C6A15B", borderRadius: "0 8px 8px 0", fontSize: ".74rem", lineHeight: 1.6, color: "#555" }}>
               <b>How to post:</b><br/>
               1. Click <b>Download image</b><br/>
               2. Click <b>Copy caption</b><br/>
@@ -2492,8 +2492,29 @@ const SK_ICONS={
   chevron:'<path d="m6 9 6 6 6-6"/>',
   x:'<path d="M18 6 6 18M6 6l12 12"/>',
   activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  flask:'<path d="M10 2v7.31"/><path d="M14 9.3V2"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  microscope:'<path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  thumb:'<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
+  edit:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  chevright:'<path d="m9 18 6-6-6-6"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
 };
 const SkIc=({n,s=18})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{__html:SK_ICONS[n]||""}}/>;
+
+
+// ═══ HOME DASHBOARD BUILDING BLOCKS ═══
+const HmStat=({ic,val,label,onClick,gold,sub})=><div className={"hm-stat"+(gold?" gold":"")+(onClick?" click":"")} onClick={onClick} role={onClick?"button":undefined}>
+  <span className="hm-stat-ic"><SkIc n={ic} s={22}/></span>
+  <div className="hm-stat-v">{val}</div>
+  <div className="hm-stat-l">{label}</div>
+  {sub}
+</div>;
 
 export default function App(){
   const[au,setAu]=useState(null);const[prof,setProf]=useState(null);const[scr,setScr]=useState("loading");const[pg,setPg]=useState("home");
@@ -2778,6 +2799,8 @@ export default function App(){
   const[profMenuOpen,setProfMenuOpen]=useState(false);
   const[gq,setGq]=useState("");
   const[gqOpen,setGqOpen]=useState(false);
+  const[hmRulesHide,setHmRulesHide]=useState(()=>{try{return localStorage.getItem("sk_rules_ok")==="1"}catch(e){return false}});
+  const[actPeriod,setActPeriod]=useState("month");
   useEffect(()=>{const h=e=>{if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==="k"){e.preventDefault();const el=document.getElementById("sk-gsearch");if(el){el.focus();setGqOpen(true)}}else if(e.key==="Escape"){setGqOpen(false);setProfMenuOpen(false);setSbMobile(false)}};window.addEventListener("keydown",h);return()=>window.removeEventListener("keydown",h)},[]);
   const[mentionMatches,setMentionMatches]=useState([]);
   const[announceTitle,setAnnounceTitle]=useState("");
@@ -4199,7 +4222,7 @@ ${forDownload ? "" : `<div class="disclaimer">
 
 ${requiresMedDecl ? `<h2>${sec(4)+1}. Physician Medical Declaration</h2>
 <p>This procedure (incretin-based weight management therapy) requires documented clinical screening by the treating physician beyond standard aesthetic consent.</p>
-<div style="border-left: 3px solid #c8a84e; padding: 8pt 12pt; background: #fdf8eb; margin: 8pt 0;">
+<div style="border-left: 3px solid #C6A15B; padding: 8pt 12pt; background: #fdf8eb; margin: 8pt 0;">
 <div class="field"><strong>Patient BMI:</strong> ${safe(medDeclBMI)} kg/m²</div>
 ${medDeclComorbidity.trim() ? `<div class="field"><strong>Comorbidities supporting eligibility (BMI 27&ndash;29.9):</strong> ${safe(medDeclComorbidity)}</div>` : ""}
 ${medDeclBaselineLabs.trim() ? `<div class="field"><strong>Baseline labs ordered:</strong> ${safe(medDeclBaselineLabs)}</div>` : ""}
@@ -4218,7 +4241,7 @@ ${medDeclOffLabel ? `<li>This use has been explained to the patient as <strong>o
 
 ${hasConcern ? `<h2>${sec(5)+1}. ${T_("h_patient_concern")}</h2>
 <p>${T_("patient_concern_intro")}</p>
-<div style="border-left: 3px solid #c8a84e; padding: 6pt 10pt; background: #fdf8eb; font-style: italic; margin: 6pt 0;">${safe(patientConcern)}</div>` : ""}
+<div style="border-left: 3px solid #C6A15B; padding: 6pt 10pt; background: #fdf8eb; font-style: italic; margin: 6pt 0;">${safe(patientConcern)}</div>` : ""}
 
 <h2>${sec(6)}. ${T_("h_photo")}</h2>
 <p>${T_("photo_consent")}</p>
@@ -4651,7 +4674,7 @@ ${forDownload
     try{const ff=new FontFace("Great Vibes","url(https://fonts.gstatic.com/s/greatvibes/v19/RWmMoKWR9v4ksMfaWd_JN-XCg6UKDXlq.woff2)");await ff.load();document.fonts.add(ff);}catch(e){}
     const[bgImg,skLogo,sealImg,sigLeftImg,sigRightImg,sponsorLogo,...accredLogos]=await Promise.all([loadCertImg(certConfig.templateData||""),loadCertImg(certConfig.logoData||""),loadCertImg(certConfig.sealData||""),loadCertImg(certConfig.signatureLeftData||""),loadCertImg(certConfig.signatureRightData||""),loadCertImg(certConfig.sponsorLogoData||""),...(certConfig.accreditations||[]).map(a=>loadCertImg(a.logoData||""))]);
     const W=1400,H=1050,c=document.createElement("canvas");c.width=W;c.height=H;const ctx=c.getContext("2d");const cx=W/2;
-    if(bgImg){ctx.drawImage(bgImg,0,0,W,H);}else{ctx.fillStyle="#faf3e7";ctx.fillRect(0,0,W,H);ctx.strokeStyle="#c8a84e";ctx.lineWidth=3;ctx.strokeRect(40,40,W-80,H-80);}
+    if(bgImg){ctx.drawImage(bgImg,0,0,W,H);}else{ctx.fillStyle="#faf3e7";ctx.fillRect(0,0,W,H);ctx.strokeStyle="#C6A15B";ctx.lineWidth=3;ctx.strokeRect(40,40,W-80,H-80);}
     ctx.textAlign="center";
     const sp=26;
     let y=48;
@@ -4660,16 +4683,16 @@ ${forDownload
     if(skLogo){const lh=70,lw=lh*(skLogo.width/skLogo.height);ctx.drawImage(skLogo,cx-lw/2,y,lw,lh);y+=lh+4;}
 
     // AESTHETIC MEDICINE COMMUNITY
-    ctx.font="bold 11px system-ui";ctx.fillStyle="#c8a84e";
+    ctx.font="bold 11px system-ui";ctx.fillStyle="#C6A15B";
     ctx.fillText("\u2014 AESTHETIC MEDICINE COMMUNITY \u2014",cx,y+10);y+=10+sp;
 
     // CERTIFICATE
-    ctx.font="bold 80px Georgia, serif";ctx.fillStyle="#1a1a1a";
+    ctx.font="bold 80px Georgia, serif";ctx.fillStyle="#202124";
     ctx.fillText("CERTIFICATE",cx,y+55);y+=55+sp-5;
 
     // ═══ Gold line ─── OF COMPLETION ─── Gold line ═══
-    ctx.strokeStyle="#c8a84e";ctx.lineWidth=1.5;
-    ctx.font="bold 26px system-ui";ctx.fillStyle="#c8a84e";
+    ctx.strokeStyle="#C6A15B";ctx.lineWidth=1.5;
+    ctx.font="bold 26px system-ui";ctx.fillStyle="#C6A15B";
     const ocText="OF COMPLETION";
     const ocWidth=ctx.measureText(ocText).width;
     const lineLeft=180,lineRight=W-180,ocGap=20;
@@ -4683,13 +4706,13 @@ ${forDownload
     ctx.fillText("This certifies that",cx,y);y+=sp+2;
 
     // Doctor name
-    ctx.font="65px 'Great Vibes', 'Brush Script MT', cursive";ctx.fillStyle="#0d6b6e";
+    ctx.font="65px 'Great Vibes', 'Brush Script MT', cursive";ctx.fillStyle="#50051B";
     ctx.fillText(name,cx,y+35);y+=35+sp/2-4;
 
     // Decorative line under name
-    ctx.strokeStyle="#c8a84e";ctx.lineWidth=1;const nl=220;
+    ctx.strokeStyle="#C6A15B";ctx.lineWidth=1;const nl=220;
     ctx.beginPath();ctx.moveTo(cx-nl,y);ctx.lineTo(cx+nl,y);ctx.stroke();
-    [[cx-nl,y],[cx+nl,y]].forEach(([dx,dy])=>{ctx.fillStyle="#c8a84e";ctx.beginPath();ctx.moveTo(dx,dy-5);ctx.lineTo(dx+5,dy);ctx.lineTo(dx,dy+5);ctx.lineTo(dx-5,dy);ctx.fill();});
+    [[cx-nl,y],[cx+nl,y]].forEach(([dx,dy])=>{ctx.fillStyle="#C6A15B";ctx.beginPath();ctx.moveTo(dx,dy-5);ctx.lineTo(dx+5,dy);ctx.lineTo(dx,dy+5);ctx.lineTo(dx-5,dy);ctx.fill();});
     y+=sp;
 
     // has successfully completed
@@ -4697,7 +4720,7 @@ ${forDownload
     ctx.fillText("has successfully completed the SKINARIO Study & Test Series assessment on",cx,y);y+=sp+10;
 
     // Topic name
-    ctx.font="bold 32px system-ui";ctx.fillStyle="#1a1a1a";
+    ctx.font="bold 32px system-ui";ctx.fillStyle="#202124";
     ctx.fillText(attempt.topic.toUpperCase(),cx,y+5);y+=5+sp+5;
 
     // Difficulty
@@ -4708,12 +4731,12 @@ ${forDownload
     const scoreColor=attempt.accuracy>=70?"#1a7d42":attempt.accuracy>=50?"#b8860b":"#c0392b";
     const scoreX=cx-120; // more gap from details
     // Gold decorative bracket left of score
-    ctx.strokeStyle="#c8a84e";ctx.lineWidth=2;
+    ctx.strokeStyle="#C6A15B";ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(scoreX-65,y-25);ctx.quadraticCurveTo(scoreX-75,y+10,scoreX-65,y+45);ctx.stroke();
     // Gold decorative bracket right of score
     ctx.beginPath();ctx.moveTo(scoreX+65,y-25);ctx.quadraticCurveTo(scoreX+75,y+10,scoreX+65,y+45);ctx.stroke();
     // Small diamond at top and bottom of brackets
-    [[scoreX-65,y-25],[scoreX-65,y+45],[scoreX+65,y-25],[scoreX+65,y+45]].forEach(([dx,dy])=>{ctx.fillStyle="#c8a84e";ctx.beginPath();ctx.moveTo(dx,dy-3);ctx.lineTo(dx+3,dy);ctx.lineTo(dx,dy+3);ctx.lineTo(dx-3,dy);ctx.fill();});
+    [[scoreX-65,y-25],[scoreX-65,y+45],[scoreX+65,y-25],[scoreX+65,y+45]].forEach(([dx,dy])=>{ctx.fillStyle="#C6A15B";ctx.beginPath();ctx.moveTo(dx,dy-3);ctx.lineTo(dx+3,dy);ctx.lineTo(dx,dy+3);ctx.lineTo(dx-3,dy);ctx.fill();});
     // Score number
     ctx.font="bold 60px system-ui";ctx.fillStyle=scoreColor;ctx.textAlign="center";
     ctx.fillText(attempt.accuracy+"%",scoreX,y+18);
@@ -4774,8 +4797,8 @@ ${forDownload
       ctx.font="bold 18px system-ui";ctx.fillStyle="#222";ctx.fillText(certConfig.sponsorName,cx,sponsorLogo?fY+22:fY+2);
       if(certConfig.sponsorTagline){ctx.font="12px system-ui";ctx.fillStyle="#777";ctx.fillText(certConfig.sponsorTagline.slice(0,60),cx,sponsorLogo?fY+40:fY+20);}
     }
-    ctx.textAlign="right";ctx.font="italic 12px system-ui";ctx.fillStyle="#0d6b6e";ctx.fillText("Learn. Discuss. Lead the Field.",W-120,fY-5);
-    ctx.font="bold 14px system-ui";ctx.fillStyle="#1a1a1a";ctx.fillText("skinario.app",W-120,fY+14);
+    ctx.textAlign="right";ctx.font="italic 12px system-ui";ctx.fillStyle="#50051B";ctx.fillText("Learn. Discuss. Lead the Field.",W-120,fY-5);
+    ctx.font="bold 14px system-ui";ctx.fillStyle="#202124";ctx.fillText("skinario.app",W-120,fY+14);
 
     const link=document.createElement("a");link.download="SKINARIO-Certificate-"+attempt.topic.replace(/[^a-zA-Z0-9]/g,"-")+"-"+attempt.accuracy+"pct.png";
     link.href=c.toDataURL("image/png");link.click();
@@ -4954,13 +4977,13 @@ ${forDownload
     <div style={{minHeight:"100vh",fontFamily:"system-ui",color:"#3a2333",background:"#faf3e7"}}>
 
       {/* ═══ TOP NAV ═══ */}
-      <div style={{position:"sticky",top:0,zIndex:50,background:"rgba(250,243,231,0.92)",backdropFilter:"blur(10px)",borderBottom:"1px solid rgba(200,168,78,0.2)"}}>
+      <div style={{position:"sticky",top:0,zIndex:50,background:"rgba(250,243,231,0.92)",backdropFilter:"blur(10px)",borderBottom:"1px solid rgba(198,161,91,0.2)"}}>
         <div style={{maxWidth:1240,margin:"0 auto",padding:"14px 28px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap"}}>
           <div style={{display:"flex",alignItems:"center",gap:12}}>
             <Logo size={42}/>
             <div>
               <div style={{fontSize:"1.1rem",fontWeight:300,letterSpacing:4,fontFamily:"Georgia,serif",color:"#4a1f3d"}}>SKINARIO</div>
-              <div style={{fontSize:".55rem",color:"#c8a84e",letterSpacing:3,textTransform:"uppercase",fontWeight:700,marginTop:2}}>Professional Aesthetic Community</div>
+              <div style={{fontSize:".55rem",color:"#C6A15B",letterSpacing:3,textTransform:"uppercase",fontWeight:700,marginTop:2}}>Professional Aesthetic Community</div>
             </div>
           </div>
           <div style={{display:"flex",gap:12,alignItems:"center"}}>
@@ -4974,21 +4997,21 @@ ${forDownload
       <section style={{position:"relative",overflow:"hidden",background:"linear-gradient(135deg,#faf3e7 0%,#f5ede2 50%,#faecda 100%)"}}>
         {/* Decorative gold arc behind doctor image */}
         <svg viewBox="0 0 600 600" style={{position:"absolute",right:"-10%",top:"5%",width:"55%",maxWidth:700,opacity:0.18,pointerEvents:"none"}}>
-          <path d="M 300 30 Q 530 30 530 300 Q 530 570 300 570" fill="none" stroke="#c8a84e" strokeWidth="2"/>
-          <path d="M 300 80 Q 480 80 480 300 Q 480 520 300 520" fill="none" stroke="#c8a84e" strokeWidth="1.5"/>
+          <path d="M 300 30 Q 530 30 530 300 Q 530 570 300 570" fill="none" stroke="#C6A15B" strokeWidth="2"/>
+          <path d="M 300 80 Q 480 80 480 300 Q 480 520 300 520" fill="none" stroke="#C6A15B" strokeWidth="1.5"/>
         </svg>
 
         {/* Subtle botanical / molecular pattern on left */}
         <svg viewBox="0 0 200 200" style={{position:"absolute",left:"-5%",top:"15%",width:"15%",opacity:0.15,pointerEvents:"none"}}>
-          <circle cx="50" cy="50" r="3" fill="#c8a84e"/>
-          <circle cx="100" cy="100" r="3" fill="#c8a84e"/>
-          <circle cx="150" cy="150" r="3" fill="#c8a84e"/>
-          <circle cx="100" cy="40" r="3" fill="#c8a84e"/>
-          <circle cx="40" cy="120" r="3" fill="#c8a84e"/>
-          <line x1="50" y1="50" x2="100" y2="100" stroke="#c8a84e" strokeWidth="1"/>
-          <line x1="100" y1="100" x2="150" y2="150" stroke="#c8a84e" strokeWidth="1"/>
-          <line x1="100" y1="40" x2="100" y2="100" stroke="#c8a84e" strokeWidth="1"/>
-          <line x1="40" y1="120" x2="100" y2="100" stroke="#c8a84e" strokeWidth="1"/>
+          <circle cx="50" cy="50" r="3" fill="#C6A15B"/>
+          <circle cx="100" cy="100" r="3" fill="#C6A15B"/>
+          <circle cx="150" cy="150" r="3" fill="#C6A15B"/>
+          <circle cx="100" cy="40" r="3" fill="#C6A15B"/>
+          <circle cx="40" cy="120" r="3" fill="#C6A15B"/>
+          <line x1="50" y1="50" x2="100" y2="100" stroke="#C6A15B" strokeWidth="1"/>
+          <line x1="100" y1="100" x2="150" y2="150" stroke="#C6A15B" strokeWidth="1"/>
+          <line x1="100" y1="40" x2="100" y2="100" stroke="#C6A15B" strokeWidth="1"/>
+          <line x1="40" y1="120" x2="100" y2="100" stroke="#C6A15B" strokeWidth="1"/>
         </svg>
 
         <div style={{maxWidth:1240,margin:"0 auto",padding:"40px 28px 60px",display:"grid",gridTemplateColumns:"1fr 1fr",gap:40,alignItems:"center",position:"relative",zIndex:2}} className="hero-grid">
@@ -4997,8 +5020,8 @@ ${forDownload
           <div style={{paddingTop:30,paddingBottom:30}}>
             <FadeIn>
               <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:24}}>
-                <div style={{height:1,width:36,background:"#c8a84e"}}/>
-                <span style={{fontSize:".7rem",color:"#c8a84e",letterSpacing:3,textTransform:"uppercase",fontWeight:700}}>For verified doctors</span>
+                <div style={{height:1,width:36,background:"#C6A15B"}}/>
+                <span style={{fontSize:".7rem",color:"#C6A15B",letterSpacing:3,textTransform:"uppercase",fontWeight:700}}>For verified doctors</span>
               </div>
             </FadeIn>
 
@@ -5010,7 +5033,7 @@ ${forDownload
             </FadeIn>
 
             <FadeIn delay={200}>
-              <div style={{height:1,width:80,background:"#c8a84e",margin:"22px 0 22px"}}/>
+              <div style={{height:1,width:80,background:"#C6A15B",margin:"22px 0 22px"}}/>
             </FadeIn>
 
             <FadeIn delay={250}>
@@ -5029,8 +5052,8 @@ ${forDownload
               <div style={{display:"flex",alignItems:"center",gap:18,marginBottom:32,flexWrap:"wrap"}}>
                 {["Learn","Evolve","Connect","Lead"].map((w,i)=>(
                   <div key={w} style={{display:"flex",alignItems:"center",gap:18}}>
-                    <span style={{fontSize:".78rem",color:"#c8a84e",letterSpacing:3,textTransform:"uppercase",fontWeight:700}}>{w}</span>
-                    {i<3&&<span style={{width:5,height:5,borderRadius:"50%",background:"#c8a84e"}}/>}
+                    <span style={{fontSize:".78rem",color:"#C6A15B",letterSpacing:3,textTransform:"uppercase",fontWeight:700}}>{w}</span>
+                    {i<3&&<span style={{width:5,height:5,borderRadius:"50%",background:"#C6A15B"}}/>}
                   </div>
                 ))}
               </div>
@@ -5059,13 +5082,13 @@ ${forDownload
                 <svg viewBox="0 0 400 400" style={{width:"75%",maxWidth:400,height:"auto",filter:"drop-shadow(0 12px 30px rgba(74,31,61,0.1))"}}>
                   <defs>
                     <radialGradient id="ringGlow" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#c8a84e" stopOpacity="0.15"/>
-                      <stop offset="70%" stopColor="#c8a84e" stopOpacity="0.05"/>
-                      <stop offset="100%" stopColor="#c8a84e" stopOpacity="0"/>
+                      <stop offset="0%" stopColor="#C6A15B" stopOpacity="0.15"/>
+                      <stop offset="70%" stopColor="#C6A15B" stopOpacity="0.05"/>
+                      <stop offset="100%" stopColor="#C6A15B" stopOpacity="0"/>
                     </radialGradient>
                     <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                       <stop offset="0%" stopColor="#d4b558"/>
-                      <stop offset="50%" stopColor="#c8a84e"/>
+                      <stop offset="50%" stopColor="#C6A15B"/>
                       <stop offset="100%" stopColor="#a88a3a"/>
                     </linearGradient>
                   </defs>
@@ -5080,22 +5103,22 @@ ${forDownload
                   <rect x="142" y="120" width="116" height="180" rx="6" fill="#faf3e7"/>
                   {/* Inside phone — abstract content rows */}
                   <text x="200" y="142" textAnchor="middle" fontSize="9" fill="#4a1f3d" fontFamily="Georgia,serif" fontWeight="600">SKINARIO</text>
-                  <line x1="155" y1="150" x2="245" y2="150" stroke="#c8a84e" strokeWidth="0.5" opacity="0.5"/>
+                  <line x1="155" y1="150" x2="245" y2="150" stroke="#C6A15B" strokeWidth="0.5" opacity="0.5"/>
                   {/* Quiz card preview */}
-                  <rect x="152" y="160" width="96" height="38" rx="4" fill="#fff" stroke="#c8a84e" strokeWidth="0.5"/>
-                  <rect x="158" y="166" width="32" height="3" rx="1" fill="#c8a84e"/>
+                  <rect x="152" y="160" width="96" height="38" rx="4" fill="#fff" stroke="#C6A15B" strokeWidth="0.5"/>
+                  <rect x="158" y="166" width="32" height="3" rx="1" fill="#C6A15B"/>
                   <rect x="158" y="174" width="60" height="2.5" rx="1" fill="#4a1f3d"/>
                   <rect x="158" y="180" width="48" height="2.5" rx="1" fill="#4a1f3d" opacity="0.6"/>
                   <rect x="218" y="174" width="20" height="14" rx="2" fill="#4a1f3d"/>
                   {/* Article card preview */}
-                  <rect x="152" y="206" width="96" height="38" rx="4" fill="#fff" stroke="#c8a84e" strokeWidth="0.5"/>
-                  <rect x="158" y="212" width="40" height="3" rx="1" fill="#c8a84e"/>
+                  <rect x="152" y="206" width="96" height="38" rx="4" fill="#fff" stroke="#C6A15B" strokeWidth="0.5"/>
+                  <rect x="158" y="212" width="40" height="3" rx="1" fill="#C6A15B"/>
                   <rect x="158" y="220" width="56" height="2.5" rx="1" fill="#4a1f3d"/>
                   <rect x="158" y="226" width="44" height="2.5" rx="1" fill="#4a1f3d" opacity="0.6"/>
-                  <rect x="218" y="220" width="20" height="14" rx="2" fill="#c8a84e" opacity="0.3"/>
+                  <rect x="218" y="220" width="20" height="14" rx="2" fill="#C6A15B" opacity="0.3"/>
                   {/* Masterclass card preview */}
-                  <rect x="152" y="252" width="96" height="38" rx="4" fill="#fff" stroke="#c8a84e" strokeWidth="0.5"/>
-                  <rect x="158" y="258" width="50" height="3" rx="1" fill="#c8a84e"/>
+                  <rect x="152" y="252" width="96" height="38" rx="4" fill="#fff" stroke="#C6A15B" strokeWidth="0.5"/>
+                  <rect x="158" y="258" width="50" height="3" rx="1" fill="#C6A15B"/>
                   <rect x="158" y="266" width="62" height="2.5" rx="1" fill="#4a1f3d"/>
                   <rect x="158" y="272" width="36" height="2.5" rx="1" fill="#4a1f3d" opacity="0.6"/>
                   <rect x="218" y="266" width="20" height="14" rx="2" fill="#4a1f3d" opacity="0.4"/>
@@ -5104,18 +5127,18 @@ ${forDownload
                   <circle cx="370" cy="200" r="4" fill="url(#goldGrad)"/>
                   <circle cx="200" cy="370" r="4" fill="url(#goldGrad)"/>
                   <circle cx="30" cy="200" r="4" fill="url(#goldGrad)"/>
-                  <circle cx="320" cy="80" r="2.5" fill="#c8a84e" opacity="0.6"/>
-                  <circle cx="80" cy="320" r="2.5" fill="#c8a84e" opacity="0.6"/>
-                  <circle cx="320" cy="320" r="2.5" fill="#c8a84e" opacity="0.6"/>
-                  <circle cx="80" cy="80" r="2.5" fill="#c8a84e" opacity="0.6"/>
+                  <circle cx="320" cy="80" r="2.5" fill="#C6A15B" opacity="0.6"/>
+                  <circle cx="80" cy="320" r="2.5" fill="#C6A15B" opacity="0.6"/>
+                  <circle cx="320" cy="320" r="2.5" fill="#C6A15B" opacity="0.6"/>
+                  <circle cx="80" cy="80" r="2.5" fill="#C6A15B" opacity="0.6"/>
                 </svg>
                 <div style={{textAlign:"center",maxWidth:280}}>
-                  <div style={{fontSize:".68rem",color:"#c8a84e",letterSpacing:3,textTransform:"uppercase",fontWeight:700,marginBottom:8}}>Premium · Curated · Trusted</div>
+                  <div style={{fontSize:".68rem",color:"#C6A15B",letterSpacing:3,textTransform:"uppercase",fontWeight:700,marginBottom:8}}>Premium · Curated · Trusted</div>
                   <div style={{fontSize:".78rem",color:"#7a5a6d",lineHeight:1.6,fontStyle:"italic"}}>A space designed for aesthetic medicine professionals.</div>
                 </div>
               </div>
               {/* Trust badge — always shown, sits over either image or fallback */}
-              <div style={{position:"absolute",bottom:30,right:0,background:"#4a1f3d",color:"#f5ede2",padding:"14px 20px",borderRadius:"50%",width:120,height:120,display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",boxShadow:"0 8px 24px rgba(74,31,61,0.25)",border:"2px solid #c8a84e",zIndex:3}}>
+              <div style={{position:"absolute",bottom:30,right:0,background:"#4a1f3d",color:"#f5ede2",padding:"14px 20px",borderRadius:"50%",width:120,height:120,display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",boxShadow:"0 8px 24px rgba(74,31,61,0.25)",border:"2px solid #C6A15B",zIndex:3}}>
                 <div>
                   <div style={{fontSize:"1.2rem",marginBottom:4}}>✓</div>
                   <div style={{fontSize:".68rem",fontWeight:700,letterSpacing:1,lineHeight:1.3}}>Trusted.<br/>Curated.<br/>For Doctors.</div>
@@ -5128,7 +5151,7 @@ ${forDownload
         {/* Features row — 5 icon cards at bottom of hero (matches Image 3) */}
         <div style={{maxWidth:1240,margin:"0 auto",padding:"0 28px 40px",position:"relative",zIndex:2}}>
           <FadeIn delay={650}>
-            <div style={{background:"rgba(255,255,255,0.7)",backdropFilter:"blur(8px)",borderRadius:16,padding:"24px 20px",border:"1px solid rgba(200,168,78,0.25)",boxShadow:"0 4px 24px rgba(74,31,61,0.06)"}}>
+            <div style={{background:"rgba(255,255,255,0.7)",backdropFilter:"blur(8px)",borderRadius:16,padding:"24px 20px",border:"1px solid rgba(198,161,91,0.25)",boxShadow:"0 4px 24px rgba(74,31,61,0.06)"}}>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:16}}>
                 {[
                   {icon:"🧠",title:"Daily Quizzes",desc:"Sharpen your clinical knowledge daily"},
@@ -5151,30 +5174,30 @@ ${forDownload
 
       {/* ═══ STATS BAR ═══ */}
       <section style={{background:"#4a1f3d",padding:"50px 28px",position:"relative",overflow:"hidden"}}>
-        <div style={{position:"absolute",top:0,left:0,right:0,height:2,background:"linear-gradient(90deg,transparent,#c8a84e,transparent)"}}/>
-        <div style={{position:"absolute",bottom:0,left:0,right:0,height:2,background:"linear-gradient(90deg,transparent,#c8a84e,transparent)"}}/>
+        <div style={{position:"absolute",top:0,left:0,right:0,height:2,background:"linear-gradient(90deg,transparent,#C6A15B,transparent)"}}/>
+        <div style={{position:"absolute",bottom:0,left:0,right:0,height:2,background:"linear-gradient(90deg,transparent,#C6A15B,transparent)"}}/>
         <div style={{maxWidth:1100,margin:"0 auto",display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:30,textAlign:"center",position:"relative"}}>
           <FadeIn>
             <div>
-              <div style={{fontSize:"2.6rem",fontFamily:"Georgia,serif",color:"#c8a84e",fontWeight:300,marginBottom:6}}><CountUp to={100} suffix="+"/></div>
+              <div style={{fontSize:"2.6rem",fontFamily:"Georgia,serif",color:"#C6A15B",fontWeight:300,marginBottom:6}}><CountUp to={100} suffix="+"/></div>
               <div style={{fontSize:".7rem",color:"rgba(245,237,226,0.75)",letterSpacing:2,textTransform:"uppercase",fontWeight:600}}>Verified Doctors</div>
             </div>
           </FadeIn>
           <FadeIn delay={150}>
             <div>
-              <div style={{fontSize:"2.6rem",fontFamily:"Georgia,serif",color:"#c8a84e",fontWeight:300,marginBottom:6}}><CountUp to={14}/></div>
+              <div style={{fontSize:"2.6rem",fontFamily:"Georgia,serif",color:"#C6A15B",fontWeight:300,marginBottom:6}}><CountUp to={14}/></div>
               <div style={{fontSize:".7rem",color:"rgba(245,237,226,0.75)",letterSpacing:2,textTransform:"uppercase",fontWeight:600}}>Clinical Topics</div>
             </div>
           </FadeIn>
           <FadeIn delay={300}>
             <div>
-              <div style={{fontSize:"2.6rem",fontFamily:"Georgia,serif",color:"#c8a84e",fontWeight:300,marginBottom:6}}><CountUp to={365}/></div>
+              <div style={{fontSize:"2.6rem",fontFamily:"Georgia,serif",color:"#C6A15B",fontWeight:300,marginBottom:6}}><CountUp to={365}/></div>
               <div style={{fontSize:".7rem",color:"rgba(245,237,226,0.75)",letterSpacing:2,textTransform:"uppercase",fontWeight:600}}>Days of Daily Quizzes</div>
             </div>
           </FadeIn>
           <FadeIn delay={450}>
             <div>
-              <div style={{fontSize:"2.6rem",fontFamily:"Georgia,serif",color:"#c8a84e",fontWeight:300,marginBottom:6}}>∞</div>
+              <div style={{fontSize:"2.6rem",fontFamily:"Georgia,serif",color:"#C6A15B",fontWeight:300,marginBottom:6}}>∞</div>
               <div style={{fontSize:".7rem",color:"rgba(245,237,226,0.75)",letterSpacing:2,textTransform:"uppercase",fontWeight:600}}>Peer Knowledge</div>
             </div>
           </FadeIn>
@@ -5187,9 +5210,9 @@ ${forDownload
           <FadeIn>
             <div style={{textAlign:"center",marginBottom:60}}>
               <div style={{display:"inline-flex",alignItems:"center",gap:10,marginBottom:16}}>
-                <div style={{height:1,width:30,background:"#c8a84e"}}/>
-                <span style={{fontSize:".7rem",color:"#c8a84e",letterSpacing:3,textTransform:"uppercase",fontWeight:700}}>Why SKINARIO</span>
-                <div style={{height:1,width:30,background:"#c8a84e"}}/>
+                <div style={{height:1,width:30,background:"#C6A15B"}}/>
+                <span style={{fontSize:".7rem",color:"#C6A15B",letterSpacing:3,textTransform:"uppercase",fontWeight:700}}>Why SKINARIO</span>
+                <div style={{height:1,width:30,background:"#C6A15B"}}/>
               </div>
               <h2 style={{fontSize:"clamp(1.8rem, 3.5vw, 2.6rem)",fontFamily:"Georgia,serif",fontWeight:300,margin:0,color:"#4a1f3d",lineHeight:1.3}}>Built by doctors. For the doctors<br/>shaping aesthetics.</h2>
             </div>
@@ -5202,9 +5225,9 @@ ${forDownload
               {num:"03",title:"Stay Ahead of the Field",desc:"PubMed research, FDA alerts, clinical trials, industry news — curated for aesthetic medicine. One feed, all sources.",icon:"🔬"},
             ].map((item,i)=>(
               <FadeIn key={i} delay={i*150}>
-                <div style={{background:"#fff",padding:"32px 28px",borderRadius:14,border:"1px solid rgba(200,168,78,0.25)",height:"100%",position:"relative",transition:"all .3s",boxShadow:"0 2px 16px rgba(74,31,61,0.04)"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-4px)";e.currentTarget.style.boxShadow="0 12px 30px rgba(74,31,61,0.1)";e.currentTarget.style.borderColor="rgba(200,168,78,0.5)"}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 2px 16px rgba(74,31,61,0.04)";e.currentTarget.style.borderColor="rgba(200,168,78,0.25)"}}>
+                <div style={{background:"#fff",padding:"32px 28px",borderRadius:14,border:"1px solid rgba(198,161,91,0.25)",height:"100%",position:"relative",transition:"all .3s",boxShadow:"0 2px 16px rgba(74,31,61,0.04)"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-4px)";e.currentTarget.style.boxShadow="0 12px 30px rgba(74,31,61,0.1)";e.currentTarget.style.borderColor="rgba(198,161,91,0.5)"}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 2px 16px rgba(74,31,61,0.04)";e.currentTarget.style.borderColor="rgba(198,161,91,0.25)"}}>
                   <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginBottom:16}}>
-                    <div style={{fontSize:"3rem",fontFamily:"Georgia,serif",color:"#c8a84e",fontWeight:300,lineHeight:1}}>{item.num}</div>
+                    <div style={{fontSize:"3rem",fontFamily:"Georgia,serif",color:"#C6A15B",fontWeight:300,lineHeight:1}}>{item.num}</div>
                     <div style={{fontSize:"1.8rem",filter:"sepia(0.4)"}}>{item.icon}</div>
                   </div>
                   <h3 style={{fontSize:"1.25rem",fontFamily:"Georgia,serif",fontWeight:500,margin:0,marginBottom:12,color:"#4a1f3d"}}>{item.title}</h3>
@@ -5221,9 +5244,9 @@ ${forDownload
         <div style={{maxWidth:760,margin:"0 auto"}}>
           <FadeIn>
             <div style={{textAlign:"center",marginBottom:40}}>
-              <div style={{fontSize:".7rem",color:"#c8a84e",letterSpacing:3,textTransform:"uppercase",fontWeight:700,marginBottom:12}}>Today's Clinical Quiz</div>
+              <div style={{fontSize:".7rem",color:"#C6A15B",letterSpacing:3,textTransform:"uppercase",fontWeight:700,marginBottom:12}}>Today's Clinical Quiz</div>
               <h2 style={{fontSize:"clamp(1.6rem, 3vw, 2.2rem)",fontFamily:"Georgia,serif",fontWeight:300,margin:0,color:"#4a1f3d"}}>A real question from our community</h2>
-              <div style={{height:1,width:60,background:"#c8a84e",margin:"20px auto 0"}}/>
+              <div style={{height:1,width:60,background:"#C6A15B",margin:"20px auto 0"}}/>
             </div>
           </FadeIn>
 
@@ -5231,45 +5254,45 @@ ${forDownload
 
           {publicQuiz&&<FadeIn>
             <div style={{background:"#4a1f3d",borderRadius:14,padding:"36px 32px",position:"relative",overflow:"hidden",boxShadow:"0 12px 40px rgba(74,31,61,0.18)"}}>
-              <div style={{position:"absolute",top:0,left:0,right:0,height:3,background:"linear-gradient(90deg,#c8a84e,#d4b558,#c8a84e)"}}/>
+              <div style={{position:"absolute",top:0,left:0,right:0,height:3,background:"linear-gradient(90deg,#C6A15B,#d4b558,#C6A15B)"}}/>
               <div style={{display:"flex",gap:10,marginBottom:22,flexWrap:"wrap"}}>
-                {publicQuiz.cat&&<span style={{padding:"4px 12px",border:"1px solid rgba(200,168,78,0.5)",borderRadius:999,fontSize:".7rem",color:"#c8a84e",letterSpacing:1.5,textTransform:"uppercase",fontWeight:600}}>{publicQuiz.cat}</span>}
+                {publicQuiz.cat&&<span style={{padding:"4px 12px",border:"1px solid rgba(198,161,91,0.5)",borderRadius:999,fontSize:".7rem",color:"#C6A15B",letterSpacing:1.5,textTransform:"uppercase",fontWeight:600}}>{publicQuiz.cat}</span>}
                 {publicQuiz.diff&&<span style={{padding:"4px 12px",border:"1px solid rgba(245,237,226,0.25)",borderRadius:999,fontSize:".7rem",color:"rgba(245,237,226,0.7)",letterSpacing:1.5,textTransform:"uppercase",fontWeight:600}}>{publicQuiz.diff}</span>}
               </div>
               <h3 style={{fontSize:"clamp(1.1rem, 2vw, 1.35rem)",fontFamily:"Georgia,serif",fontWeight:400,color:"#f5ede2",lineHeight:1.55,marginBottom:24,margin:0}}>{publicQuiz.question||publicQuiz.q}</h3>
               <div style={{display:"flex",flexDirection:"column",gap:9,marginTop:24,marginBottom:28}}>
                 {(publicQuiz.options||publicQuiz.opts||[]).map((opt,i)=>(
-                  <div key={i} onClick={()=>{setAuthMode("signup");setScr("login")}} style={{padding:"14px 18px",borderRadius:8,border:"1px solid rgba(245,237,226,0.15)",background:"rgba(245,237,226,0.04)",cursor:"pointer",fontSize:".9rem",color:"rgba(245,237,226,0.9)",transition:"all .2s"}} onMouseEnter={e=>{e.currentTarget.style.borderColor="#c8a84e";e.currentTarget.style.background="rgba(200,168,78,0.12)";e.currentTarget.style.transform="translateX(4px)"}} onMouseLeave={e=>{e.currentTarget.style.borderColor="rgba(245,237,226,0.15)";e.currentTarget.style.background="rgba(245,237,226,0.04)";e.currentTarget.style.transform="translateX(0)"}}>
-                    <span style={{color:"#c8a84e",fontWeight:700,marginRight:14,fontFamily:"Georgia,serif"}}>{String.fromCharCode(65+i)}</span>{opt}
+                  <div key={i} onClick={()=>{setAuthMode("signup");setScr("login")}} style={{padding:"14px 18px",borderRadius:8,border:"1px solid rgba(245,237,226,0.15)",background:"rgba(245,237,226,0.04)",cursor:"pointer",fontSize:".9rem",color:"rgba(245,237,226,0.9)",transition:"all .2s"}} onMouseEnter={e=>{e.currentTarget.style.borderColor="#C6A15B";e.currentTarget.style.background="rgba(198,161,91,0.12)";e.currentTarget.style.transform="translateX(4px)"}} onMouseLeave={e=>{e.currentTarget.style.borderColor="rgba(245,237,226,0.15)";e.currentTarget.style.background="rgba(245,237,226,0.04)";e.currentTarget.style.transform="translateX(0)"}}>
+                    <span style={{color:"#C6A15B",fontWeight:700,marginRight:14,fontFamily:"Georgia,serif"}}>{String.fromCharCode(65+i)}</span>{opt}
                   </div>
                 ))}
               </div>
               <div style={{textAlign:"center",paddingTop:22,borderTop:"1px solid rgba(245,237,226,0.1)"}}>
-                <div style={{fontSize:".78rem",color:"#c8a84e",letterSpacing:2,textTransform:"uppercase",fontWeight:700,marginBottom:14}}>✦ Members only ✦</div>
+                <div style={{fontSize:".78rem",color:"#C6A15B",letterSpacing:2,textTransform:"uppercase",fontWeight:700,marginBottom:14}}>✦ Members only ✦</div>
                 <div style={{fontSize:".88rem",color:"rgba(245,237,226,0.75)",marginBottom:18,lineHeight:1.6}}>Sign up to reveal the correct answer, see the clinical explanation, and start earning points.</div>
-                <button onClick={()=>{setAuthMode("signup");setScr("login")}} style={{background:"#c8a84e",color:"#4a1f3d",border:"none",padding:"13px 30px",fontSize:".88rem",fontWeight:700,letterSpacing:1,cursor:"pointer",fontFamily:"inherit",borderRadius:999,transition:"all .2s"}} onMouseEnter={e=>{e.currentTarget.style.background="#d4b558";e.currentTarget.style.transform="translateY(-1px)"}} onMouseLeave={e=>{e.currentTarget.style.background="#c8a84e";e.currentTarget.style.transform=""}}>REVEAL ANSWER →</button>
+                <button onClick={()=>{setAuthMode("signup");setScr("login")}} style={{background:"#C6A15B",color:"#4a1f3d",border:"none",padding:"13px 30px",fontSize:".88rem",fontWeight:700,letterSpacing:1,cursor:"pointer",fontFamily:"inherit",borderRadius:999,transition:"all .2s"}} onMouseEnter={e=>{e.currentTarget.style.background="#d4b558";e.currentTarget.style.transform="translateY(-1px)"}} onMouseLeave={e=>{e.currentTarget.style.background="#C6A15B";e.currentTarget.style.transform=""}}>REVEAL ANSWER →</button>
               </div>
             </div>
           </FadeIn>}
 
-          {!publicQuiz&&!publicQuizLoading&&<div style={{background:"#fff",borderRadius:14,padding:60,textAlign:"center",color:"#7a5a6d",border:"1px solid rgba(200,168,78,0.25)"}}>
-            <div style={{fontSize:"2rem",marginBottom:14,color:"#c8a84e"}}>✦</div>
+          {!publicQuiz&&!publicQuizLoading&&<div style={{background:"#fff",borderRadius:14,padding:60,textAlign:"center",color:"#7a5a6d",border:"1px solid rgba(198,161,91,0.25)"}}>
+            <div style={{fontSize:"2rem",marginBottom:14,color:"#C6A15B"}}>✦</div>
             A new clinical quiz is published every day. Sign up to start your streak.
           </div>}
         </div>
       </section>
 
       {/* ═══ TESTIMONIAL — large quote on cream ═══ */}
-      <section style={{background:"#faf3e7",padding:"80px 28px",borderTop:"1px solid rgba(200,168,78,0.2)",borderBottom:"1px solid rgba(200,168,78,0.2)"}}>
+      <section style={{background:"#faf3e7",padding:"80px 28px",borderTop:"1px solid rgba(198,161,91,0.2)",borderBottom:"1px solid rgba(198,161,91,0.2)"}}>
         <div style={{maxWidth:780,margin:"0 auto",textAlign:"center"}}>
           <FadeIn>
-            <div style={{fontSize:"4.5rem",fontFamily:"Georgia,serif",color:"#c8a84e",lineHeight:1,marginBottom:0,opacity:0.7}}>&ldquo;</div>
+            <div style={{fontSize:"4.5rem",fontFamily:"Georgia,serif",color:"#C6A15B",lineHeight:1,marginBottom:0,opacity:0.7}}>&ldquo;</div>
             <blockquote style={{fontSize:"clamp(1.15rem, 2.2vw, 1.55rem)",fontFamily:"Georgia,serif",fontWeight:300,fontStyle:"italic",color:"#4a1f3d",lineHeight:1.6,margin:"0 0 26px"}}>
               SKINARIO has become my five-minute morning ritual. The case discussions are gold —
               real peers, real complications, real solutions. It's how I stay sharp between conferences.
             </blockquote>
-            <div style={{height:1,width:80,background:"#c8a84e",margin:"0 auto 16px"}}/>
-            <div style={{fontSize:".78rem",color:"#c8a84e",letterSpacing:3,textTransform:"uppercase",fontWeight:700}}>Aesthetic Practitioner · Pune</div>
+            <div style={{height:1,width:80,background:"#C6A15B",margin:"0 auto 16px"}}/>
+            <div style={{fontSize:".78rem",color:"#C6A15B",letterSpacing:3,textTransform:"uppercase",fontWeight:700}}>Aesthetic Practitioner · Pune</div>
           </FadeIn>
         </div>
       </section>
@@ -5277,18 +5300,18 @@ ${forDownload
       {/* ═══ FINAL CTA ═══ */}
       <section style={{background:"linear-gradient(135deg,#4a1f3d,#5a2347)",padding:"90px 28px",textAlign:"center",position:"relative",overflow:"hidden"}}>
         <svg viewBox="0 0 600 200" style={{position:"absolute",top:0,left:"50%",transform:"translateX(-50%)",width:"80%",opacity:0.1,pointerEvents:"none"}}>
-          <path d="M 0 100 Q 150 0 300 100 T 600 100" fill="none" stroke="#c8a84e" strokeWidth="1.5"/>
-          <path d="M 0 120 Q 150 20 300 120 T 600 120" fill="none" stroke="#c8a84e" strokeWidth="1"/>
+          <path d="M 0 100 Q 150 0 300 100 T 600 100" fill="none" stroke="#C6A15B" strokeWidth="1.5"/>
+          <path d="M 0 120 Q 150 20 300 120 T 600 120" fill="none" stroke="#C6A15B" strokeWidth="1"/>
         </svg>
         <div style={{maxWidth:680,margin:"0 auto",position:"relative",zIndex:2}}>
           <FadeIn>
-            <div style={{fontSize:".7rem",color:"#c8a84e",letterSpacing:4,textTransform:"uppercase",fontWeight:700,marginBottom:18}}>Join the community</div>
+            <div style={{fontSize:".7rem",color:"#C6A15B",letterSpacing:4,textTransform:"uppercase",fontWeight:700,marginBottom:18}}>Join the community</div>
             <h2 style={{fontSize:"clamp(2rem, 4.5vw, 3rem)",fontFamily:"Georgia,serif",fontWeight:300,letterSpacing:1,color:"#f5ede2",lineHeight:1.2,margin:0,marginBottom:20}}>Your peers are<br/>already inside.</h2>
             <p style={{fontSize:"1rem",color:"rgba(245,237,226,0.8)",lineHeight:1.8,marginBottom:34,maxWidth:480,margin:"0 auto 34px"}}>
               Free for verified medical practitioners. Sign up with Google in 30 seconds.
             </p>
-            <button onClick={()=>{setAuthMode("signup");setScr("login")}} style={{background:"#c8a84e",color:"#4a1f3d",border:"none",padding:"16px 42px",fontSize:"1rem",fontWeight:700,letterSpacing:1.5,cursor:"pointer",fontFamily:"inherit",borderRadius:999,transition:"all .2s",boxShadow:"0 8px 24px rgba(200,168,78,0.25)"}} onMouseEnter={e=>{e.currentTarget.style.background="#d4b558";e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 12px 30px rgba(200,168,78,0.4)"}} onMouseLeave={e=>{e.currentTarget.style.background="#c8a84e";e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 8px 24px rgba(200,168,78,0.25)"}}>BECOME A MEMBER →</button>
-            <p style={{marginTop:22,fontSize:".82rem",color:"rgba(245,237,226,0.6)"}}>Already inside? <span onClick={()=>setScr("login")} style={{color:"#c8a84e",cursor:"pointer",textDecoration:"underline",fontWeight:600}}>Sign in</span></p>
+            <button onClick={()=>{setAuthMode("signup");setScr("login")}} style={{background:"#C6A15B",color:"#4a1f3d",border:"none",padding:"16px 42px",fontSize:"1rem",fontWeight:700,letterSpacing:1.5,cursor:"pointer",fontFamily:"inherit",borderRadius:999,transition:"all .2s",boxShadow:"0 8px 24px rgba(198,161,91,0.25)"}} onMouseEnter={e=>{e.currentTarget.style.background="#d4b558";e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 12px 30px rgba(198,161,91,0.4)"}} onMouseLeave={e=>{e.currentTarget.style.background="#C6A15B";e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 8px 24px rgba(198,161,91,0.25)"}}>BECOME A MEMBER →</button>
+            <p style={{marginTop:22,fontSize:".82rem",color:"rgba(245,237,226,0.6)"}}>Already inside? <span onClick={()=>setScr("login")} style={{color:"#C6A15B",cursor:"pointer",textDecoration:"underline",fontWeight:600}}>Sign in</span></p>
           </FadeIn>
         </div>
       </section>
@@ -5296,9 +5319,9 @@ ${forDownload
       {/* ═══ FOOTER ═══ */}
       <footer style={{background:"#3a172f",padding:"36px 28px",textAlign:"center"}}>
         <div style={{maxWidth:1100,margin:"0 auto"}}>
-          <div style={{fontSize:".82rem",color:"#c8a84e",letterSpacing:4,fontFamily:"Georgia,serif",fontWeight:300}}>SKINARIO</div>
+          <div style={{fontSize:".82rem",color:"#C6A15B",letterSpacing:4,fontFamily:"Georgia,serif",fontWeight:300}}>SKINARIO</div>
           <div style={{fontSize:".66rem",color:"rgba(245,237,226,0.55)",letterSpacing:2,textTransform:"uppercase",marginTop:6,fontWeight:600}}>By Absolute Institute · India</div>
-          <div style={{height:1,width:60,background:"rgba(200,168,78,0.3)",margin:"22px auto"}}/>
+          <div style={{height:1,width:60,background:"rgba(198,161,91,0.3)",margin:"22px auto"}}/>
           <p style={{fontSize:".7rem",color:"rgba(245,237,226,0.45)",lineHeight:1.7,margin:0,maxWidth:500,marginInline:"auto"}}>A professional community for licensed medical practitioners only.</p>
         </div>
       </footer>
@@ -5311,7 +5334,7 @@ ${forDownload
 
 
   if(scr==="login")return(
-    <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#f8f7f4,#fdf6e3 40%,#e1f5ee 70%,#f8f7f4)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:20,fontFamily:"system-ui"}}>
+    <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#F7F7F5,#FBF6EA 40%,#F6EBEE 70%,#F7F7F5)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:20,fontFamily:"system-ui"}}>
       <Logo size={100}/><h1 style={{fontSize:"2.8rem",fontWeight:300,color:T.txt,marginTop:8,letterSpacing:6,fontFamily:"Georgia,serif"}}>SKINARIO</h1>
       <p style={{fontSize:".72rem",color:T.gold,letterSpacing:4,textTransform:"uppercase",margin:"6px 0 10px",fontWeight:600}}>{BRAND.tagline}</p>
       <p style={{color:T.teal,fontSize:"1.1rem",textAlign:"center",fontFamily:"Georgia,serif",fontStyle:"italic",margin:"4px 0 12px",letterSpacing:.5}}>Learn. Discuss. Lead the field.</p>
@@ -5643,6 +5666,10 @@ ${forDownload
   const skGoVendors=()=>{setDirTab("vendors");setVendorFilter("all");go("vendors")};
   const skGoInstitutes=()=>{setDirTab("institutes");setVendorFilter("all");go("vendors")};
   const skInst=pg==="vendors"&&dirTab==="institutes";
+  const skFirst=uName.replace(/^Dr\.?\s*/i,"").trim().split(" ")[0]||uName;
+  const skIsDoc=(()=>{const at=prof?.accountType||"";return at==="doctor"||at===""})();
+  const skWelcome=skIsDoc?"Dr. "+uName.replace(/^Dr\.?\s*/i,"").trim():uName;
+  const skFirstDr=skIsDoc?"Dr. "+skFirst:skFirst;
   const sbGroups=[
     {k:"home",l:"Home",ic:"home",items:[{l:"Dashboard",on:()=>go("home"),active:pg==="home"}]},
     {k:"learn",l:"Quiz & Learning",ic:"graduation",items:[
@@ -5703,8 +5730,8 @@ ${forDownload
     <div className={"sk-root"+(sbCollapsed?" sb-c":"")} style={{minHeight:"100vh",background:T.bg,fontFamily:"system-ui",color:T.txt}}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
-        .nav-more-row:hover{background:#f5fafa}
-        .nav-more-row:hover *{color:#0d6b6e}
+        .nav-more-row:hover{background:#FBF3F5}
+        .nav-more-row:hover *{color:#50051B}
 
         /* Responsive layout — must be global so it applies on Me, vendor profiles, etc, not just Home */
         @media (max-width: 900px) {
@@ -5777,6 +5804,89 @@ ${forDownload
         .sk-menu{position:absolute;top:calc(100% + 8px);right:0;min-width:210px;background:#fff;border:1px solid #E8E5E1;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.16);padding:6px;z-index:600}
         .sk-menu button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:.84rem;color:#202124}
         .sk-menu button:hover{background:#FAF5F6}
+
+        /* ═══ HOME DASHBOARD ═══ */
+        .hm-card{background:#fff;border:1px solid #E8E5E1;border-radius:14px;box-shadow:0 1px 3px rgba(55,0,17,.05)}
+        .hm-hero{position:relative;overflow:hidden;border-radius:14px;border:1px solid #E8E5E1;background:linear-gradient(105deg,#fff 0%,#FAF1F1 42%,#EEDADC 72%,#c9a0a8 130%);padding:20px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;box-shadow:0 1px 3px rgba(55,0,17,.06)}
+        .hm-hero::after{content:"";position:absolute;right:-70px;top:-60px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(198,161,91,.38),rgba(80,5,27,0) 64%);pointer-events:none}
+        .hm-ava{position:relative;z-index:1;width:84px;height:84px;border-radius:50%;border:3px solid #C6A15B;overflow:hidden;flex-shrink:0;background:#F4E9D0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#50051B;font-size:1.5rem;box-shadow:0 3px 12px rgba(80,5,27,.18)}
+        .hm-h{position:relative;z-index:1;min-width:0;flex:1}
+        .hm-h h2{font-size:1.45rem;font-weight:700;margin:0;color:#202124;line-height:1.2}
+        .hm-tag{margin:4px 0 8px;font-style:italic;color:#555;font-size:.92rem}
+        .hm-fol{display:flex;align-items:center;gap:14px;font-size:.84rem;color:#202124}
+        .hm-fol span{cursor:pointer}
+        .hm-fol b{font-weight:700}
+        .hm-fol i{width:1px;height:14px;background:#cbbfc1}
+        .hm-badge{display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:700;letter-spacing:.4px;padding:3px 10px;border-radius:14px;background:#F4E9D0;color:#785f1e;border:1px solid #E8D5A6}
+        .hm-qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+        .hm-qa-c{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 14px;border-radius:12px;border:1px solid #E8E5E1;background:#fff;cursor:pointer;font-family:inherit;color:#202124;box-shadow:0 1px 3px rgba(55,0,17,.05);transition:transform .12s,box-shadow .12s}
+        .hm-qa-c:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(55,0,17,.12)}
+        .hm-qa-c b{display:block;font-size:.9rem;font-weight:700}
+        .hm-qa-c small{display:block;font-size:.7rem;color:#777;margin-top:2px}
+        .hm-qa-ic{width:40px;height:40px;border-radius:11px;background:#F6EBEE;color:#50051B;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+        .hm-qa-c.hero{background:linear-gradient(135deg,#50051B,#370011);color:#fff;border-color:#370011}
+        .hm-qa-c.hero small{color:#E8D5A6}
+        .hm-qa-c.hero .hm-qa-ic{background:rgba(232,213,166,.18);color:#E8D5A6}
+        .hm-qb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+        .hm-qb button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid #E8E5E1;background:#FAF8F5;color:#50051B;font-family:inherit;font-size:.82rem;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s}
+        .hm-qb button:hover{background:#F6EBEE;border-color:#C6A15B}
+        .hm-qb button.dark{background:linear-gradient(135deg,#50051B,#370011);color:#fff;border-color:#370011}
+        .hm-qb button.dark:hover{background:#370011}
+        .hm-tagpill{font-size:.52rem;font-weight:700;letter-spacing:.6px;padding:2px 6px;border-radius:5px;background:#C6A15B;color:#370011;position:absolute;top:-6px;left:8px}
+        .hm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+        .hm-stat{background:#fff;border:1px solid #E8E5E1;border-radius:12px;padding:14px 8px 12px;text-align:center;box-shadow:0 1px 3px rgba(55,0,17,.05);transition:transform .12s,box-shadow .12s;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+        .hm-stat.click{cursor:pointer}
+        .hm-stat.click:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(55,0,17,.12)}
+        .hm-stat-ic{color:#50051B;display:flex;margin-bottom:6px}
+        .hm-stat-v{font-size:1.45rem;font-weight:700;color:#202124;line-height:1}
+        .hm-stat-l{font-size:.64rem;color:#777;text-transform:uppercase;letter-spacing:.6px;margin-top:5px}
+        .hm-stat.gold{background:linear-gradient(160deg,#FBF1D8,#fff);border-color:#E8D5A6}
+        .hm-stat.gold .hm-stat-ic,.hm-stat.gold .hm-stat-v{color:#8F7133}
+        .hm-stat.gold .hm-stat-l{color:#8F7133;font-weight:700}
+        .hm-split{padding:0;overflow:hidden}
+        .hm-split>div{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 4px}
+        .hm-split>div+div{border-top:1px solid #E8E5E1}
+        .hm-split .hm-stat-v{font-size:1.2rem}
+        .hm-news{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+        .hm-news-c{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E8E5E1;border-radius:12px;padding:12px;cursor:pointer;box-shadow:0 1px 3px rgba(55,0,17,.05);transition:transform .12s,box-shadow .12s;min-width:0}
+        .hm-news-c:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(55,0,17,.12)}
+        .hm-news-ic{width:36px;height:36px;border-radius:10px;background:#F6EBEE;color:#50051B;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+        .hm-news-c b{display:block;font-size:.82rem;color:#202124;line-height:1.2}
+        .hm-news-c small{display:block;font-size:.66rem;color:#777;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .hm-comp{padding:16px;margin-top:16px}
+        .hm-comp textarea{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #E8E5E1;border-radius:12px;background:#FAF8F5;font-family:inherit;font-size:.9rem;resize:vertical;min-height:64px;outline:none;color:#202124}
+        .hm-comp textarea:focus{border-color:#C6A15B;background:#fff;box-shadow:0 0 0 3px rgba(198,161,91,.16)}
+        .hm-tool{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;border:1px solid #E8E5E1;background:#fff;color:#202124;font-family:inherit;font-size:.78rem;font-weight:500;cursor:pointer}
+        .hm-tool:hover{background:#FAF5F6;border-color:#C6A15B}
+        .hm-post{display:inline-flex;align-items:center;gap:8px;padding:9px 20px;border-radius:10px;border:none;background:linear-gradient(135deg,#50051B,#370011);color:#fff;font-family:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
+        .hm-post:hover{filter:brightness(1.15)}
+        .hm-rules{display:flex;gap:10px;align-items:flex-start;background:#FBF6EA;border:1px solid #F0E2BC;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:.72rem;color:#555;line-height:1.55}
+        .hm-rules button{background:none;border:none;cursor:pointer;color:#8F7133;padding:0;margin-left:auto;display:flex;flex-shrink:0}
+        .hm-pan{padding:16px 18px}
+        .hm-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+        .hm-ph h4{margin:0;font-size:1rem;font-weight:700;color:#50051B;display:flex;align-items:center;gap:8px}
+        .hm-ph .all{font-size:.76rem;color:#50051B;font-weight:600;cursor:pointer;white-space:nowrap}
+        .hm-tr{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #F1EEEA;cursor:pointer}
+        .hm-tr:first-of-type{border-top:none}
+        .hm-tr small{display:block;font-size:.62rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#8F7133;margin-bottom:3px}
+        .hm-tr b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.9rem;font-weight:600;line-height:1.35;color:#202124}
+        .hm-tr-m{display:flex;gap:14px;margin-top:6px;font-size:.72rem;color:#555;align-items:center}
+        .hm-tr-m span{display:inline-flex;align-items:center;gap:4px}
+        .hm-tr img{width:78px;height:62px;border-radius:9px;object-fit:cover;flex-shrink:0}
+        .hm-act{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+        .hm-act .hm-stat{padding:12px 4px 10px}
+        .hm-act .hm-stat-v{font-size:1.2rem}
+        .hm-act .hm-stat-l{font-size:.58rem;letter-spacing:.2px;text-transform:none}
+        .hm-sel{border:1px solid #E8E5E1;border-radius:8px;padding:5px 8px;font-family:inherit;font-size:.74rem;background:#fff;color:#202124;cursor:pointer}
+        @media (max-width: 700px){
+          .hm-qa{grid-template-columns:repeat(2,minmax(0,1fr))}
+          .hm-qb{grid-template-columns:repeat(2,minmax(0,1fr))}
+          .hm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+          .hm-hero{padding:16px}
+          .hm-ava{width:64px;height:64px;font-size:1.2rem}
+          .hm-h h2{font-size:1.2rem}
+          .hm-act{grid-template-columns:repeat(2,minmax(0,1fr))}
+        }
         @media (max-width: 900px){
           .sk-root,.sk-root.sb-c{padding-left:0}
           .sk-side,.sk-root.sb-c .sk-side{width:272px;transform:translateX(-100%)}
@@ -5789,6 +5899,7 @@ ${forDownload
           .sk-scrim.on{display:block;position:fixed;inset:0;background:rgba(20,0,8,.5);z-index:290}
           .sk-top{padding:8px 12px;gap:8px}
           .sk-clinic span.t{display:none}
+          .sk-clinic{display:none}
           .sk-uname{display:none}
           .sk-kbd{display:none}
         }
@@ -5899,7 +6010,7 @@ ${forDownload
                     else if(n.type==="team_invite"||n.type==="team_approved"||n.type==="team_request"||n.type==="team_accepted"){go("team")}
                     else if(n.type==="rsvp"&&n.eventId){const e=events.find(x=>x.id===n.eventId);if(e){setSelE(e);go("events")}}
                     setNotifsOpen(false);
-                  }} style={{padding:"12px 14px",borderBottom:"1px solid "+T.border,cursor:"pointer",background:n.read?"#fff":(n.type==="announcement"?"#fdf6e3":"#fef9ef"),borderLeft:n.type==="announcement"?"3px solid "+T.gold:"none",display:"flex",gap:10,alignItems:"flex-start"}}>
+                  }} style={{padding:"12px 14px",borderBottom:"1px solid "+T.border,cursor:"pointer",background:n.read?"#fff":(n.type==="announcement"?"#FBF6EA":"#fef9ef"),borderLeft:n.type==="announcement"?"3px solid "+T.gold:"none",display:"flex",gap:10,alignItems:"flex-start"}}>
                     {n.type==="announcement"?<div style={{...T.av(36,T.goldBg,T.goldD),flexShrink:0,fontSize:"1.1rem"}}>📣</div>:n.fromPhoto?<img src={n.fromPhoto} style={{width:36,height:36,borderRadius:"50%",objectFit:"cover",flexShrink:0}}/>:<div style={{...T.av(36,T.tealBg,T.teal),flexShrink:0}}>{n.fromIni}</div>}
                     <div style={{flex:1,minWidth:0}}>
                       {n.type==="announcement"?<>
@@ -6134,87 +6245,67 @@ ${forDownload
           }
         })()}
 
-        <div style={{...T.card,borderLeft:"3px solid "+T.gold,padding:24}}>
-          <div style={{display:"flex",alignItems:"center",gap:16,marginBottom:14,flexWrap:"wrap"}}>
-            {uPhoto?<img src={uPhoto} style={{width:52,height:52,borderRadius:"50%",border:"2px solid "+T.teal}}/>:<div style={T.av(52,T.tealBg,T.teal)}>{uIni}</div>}
-            <div style={{flex:1,minWidth:200}}>
-              <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
-                <h2 style={{fontSize:"1.4rem",fontWeight:700,margin:0}}>Welcome, {uName.split(" ")[0]} 👋</h2>
-                {prof?.accountType==="doctor"&&(()=>{const t=getTier(prof?.points||0);if(t.id==="beginner")return null;return<span style={{padding:"3px 9px",borderRadius:12,fontSize:".7rem",fontWeight:700,letterSpacing:.5,background:t.bg,color:t.color,whiteSpace:"nowrap"}}>{t.label}</span>;})()}
-              </div>
-              <p style={{color:T.txt2,fontSize:".9rem",marginTop:3,fontStyle:"italic",letterSpacing:.3}}>Learn. Discuss. Lead the field.</p>
-              {/* Followers / Following — Instagram style */}
-              <div style={{display:"flex",gap:16,marginTop:6}}>
-                <span style={{fontSize:".82rem",color:T.txt,cursor:"pointer"}} onClick={()=>setFollowersModal({uid:au?.uid,name:"me",type:"followers"})}>
-                  <b style={{fontWeight:700,color:T.txt}}>{myFollowerCount}</b> <span style={{color:T.mute}}>Followers</span>
-                </span>
-                <span style={{fontSize:".82rem",color:T.txt,cursor:"pointer"}} onClick={()=>setFollowersModal({uid:au?.uid,name:"me",type:"following"})}>
-                  <b style={{fontWeight:700,color:T.txt}}>{myFollowingCount}</b> <span style={{color:T.mute}}>Following</span>
-                </span>
-              </div>
+        {/* ═══ WELCOME HERO ═══ */}
+        <div className="hm-hero">
+          <div className="hm-ava">{(prof?.photo||prof?.logo||uPhoto)?<img src={prof?.photo||prof?.logo||uPhoto} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/>:uIni}</div>
+          <div className="hm-h">
+            <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+              <h2>Welcome, {skWelcome}</h2>
+              {prof?.accountType==="doctor"&&(()=>{const t=getTier(prof?.points||0);if(t.id==="beginner")return null;return<span className="hm-badge" style={{background:t.bg,color:t.color,borderColor:"transparent"}}>{t.label}</span>;})()}
+              {prof?.verified&&<span className="hm-badge"><SkIc n="check" s={12}/>Verified</span>}
             </div>
-          </div>
-          <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
-            <button onClick={()=>go("quiz")} style={T.btn}>🧠 Today's quiz</button>
-            <button onClick={()=>go("events")} style={T.btnO}>📅 Events</button>
-            <button onClick={()=>go("cases")} style={T.btnO}>📖 Aesthetic Diaries</button>
-            <button onClick={()=>go("forum")} style={T.btnO}>💬 Forum</button>
-            <button onClick={()=>go("vendors")} style={T.btnO}>🏢 Vendors</button>
-            <button onClick={()=>{setDirTab("institutes");go("vendors");}} style={T.btnO}>🎓 Institutes</button>
-            {(()=>{const aType=prof?.accountType||"";const showConsent=isAdm||aType==="doctor"||aType===""||aType===undefined;return showConsent?<button onClick={()=>go("consent")} style={{background:"#fdf6e3",color:"#785f1e",border:"1.5px solid #c8a84e",borderRadius:8,padding:"9px 18px 9px 28px",fontSize:".88rem",fontWeight:500,fontFamily:"inherit",cursor:"pointer",position:"relative",overflow:"hidden"}}><span style={{position:"absolute",top:3,left:6,fontSize:".52rem",background:"#c8a84e",color:"#fff",padding:"1px 6px",borderRadius:5,fontWeight:700,letterSpacing:.6}}>NEW</span>📋 Generate consent</button>:null;})()}
-            <button onClick={()=>go("study")} style={{background:"linear-gradient(135deg,"+T.tealBg+","+T.goldBg+")",color:T.teal,border:"1.5px solid "+T.teal,borderRadius:8,padding:"9px 18px 9px 30px",fontSize:".88rem",fontWeight:600,fontFamily:"inherit",cursor:"pointer",position:"relative",overflow:"hidden"}}><span style={{position:"absolute",top:3,left:6,fontSize:".52rem",background:T.goldD,color:"#fff",padding:"1px 6px",borderRadius:5,fontWeight:700,letterSpacing:.6}}>BETA</span>🎯 Try Study</button>
-            <button onClick={()=>go("articles")} style={{background:"#fff",color:T.teal,border:"1.5px solid "+T.teal,borderRadius:8,padding:"9px 18px",fontSize:".88rem",fontWeight:500,fontFamily:"inherit",cursor:"pointer"}}>📰 Articles</button>
-            <button onClick={()=>go("advisor")} style={{background:"linear-gradient(135deg,#0d6b6e,#0a5c5f)",color:"#fff",border:"none",borderRadius:8,padding:"9px 18px 9px 30px",fontSize:".88rem",fontWeight:600,fontFamily:"inherit",cursor:"pointer",position:"relative",overflow:"hidden"}}><span style={{position:"absolute",top:3,left:6,fontSize:".52rem",background:T.goldD,color:"#fff",padding:"1px 6px",borderRadius:5,fontWeight:700,letterSpacing:.6}}>BETA</span>🧠 AI Advisor</button>
+            <p className="hm-tag">Learn. Discuss. Lead the field.</p>
+            <div className="hm-fol">
+              <span onClick={()=>setFollowersModal({uid:au?.uid,name:"me",type:"followers"})}><b>{myFollowerCount}</b> Followers</span><i/>
+              <span onClick={()=>setFollowersModal({uid:au?.uid,name:"me",type:"following"})}><b>{myFollowingCount}</b> Following</span>
+            </div>
           </div>
         </div>
 
-        <div style={{display:"grid",gridTemplateColumns:"repeat(8,1fr)",gap:8,margin:"16px 0"}}>
-          {/* Quiz + Accuracy — single column, stacked top/bottom */}
-          <div onClick={()=>go("quiz")} style={{...T.card,padding:0,marginBottom:0,cursor:"pointer",overflow:"hidden",transition:"transform .12s,box-shadow .12s",boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 6px 16px rgba(0,0,0,0.08)"}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.04)"}}>
-            {/* Top: quiz count */}
-            <div style={{textAlign:"center",padding:"8px 4px 6px",borderBottom:"1px solid "+T.border,background:"#f0fbfa"}}>
-              <div style={{fontSize:".8rem"}}>🧠</div>
-              <div style={{fontSize:"1.1rem",fontWeight:700,color:T.teal,lineHeight:1}}>{totA}</div>
-              <div style={{fontSize:".48rem",color:T.mute,textTransform:"uppercase",letterSpacing:.5,marginTop:1}}>Quizzes</div>
-            </div>
-            {/* Bottom: accuracy */}
-            <div style={{textAlign:"center",padding:"6px 4px 8px"}}>
-              <div style={{fontSize:".8rem"}}>✅</div>
-              <div style={{fontSize:"1.1rem",fontWeight:700,color:T.teal,lineHeight:1}}>{acc}%</div>
-              <div style={{fontSize:".48rem",color:T.mute,textTransform:"uppercase",letterSpacing:.5,marginTop:1}}>Accuracy</div>
-            </div>
-          </div>
-          {/* Redeem — gold highlight */}
-          <div onClick={()=>go("rewards")} style={{...T.card,textAlign:"center",padding:"12px 4px",marginBottom:0,cursor:"pointer",transition:"transform .12s,box-shadow .12s",borderLeft:"3px solid "+T.gold,background:"linear-gradient(135deg,"+T.goldBg+"55,#fff)",boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 6px 16px rgba(200,168,78,0.22)"}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.04)"}}>
-            <div style={{fontSize:"1rem"}}>🏆</div>
-            <div style={{fontSize:"1.2rem",fontWeight:700,color:T.gold}}>{spendablePoints}</div>
-            <div style={{fontSize:".52rem",color:T.gold,textTransform:"uppercase",letterSpacing:1,fontWeight:700}}>Redeem →</div>
-          </div>
-          {/* Articles */}
-          {[["📰",articles.length,"Articles",()=>go("articles")],["🔬",cases.length,"Cases",()=>go("cases")],["💬",forumPosts.length,"Forum",()=>go("forum")],["🎥",videos.length,"Videos",()=>go("videos")],["📚",resources.length,"Library",()=>go("library")]].map(([ic,ct,lb,fn])=>
-            <div key={lb} onClick={fn} style={{...T.card,textAlign:"center",padding:"12px 4px",marginBottom:0,cursor:"pointer",transition:"transform .12s,box-shadow .12s",boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 6px 16px rgba(0,0,0,0.08)"}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.04)"}}>
-              <div style={{fontSize:"1rem"}}>{ic}</div>
-              <div style={{fontSize:"1.2rem",fontWeight:700,color:T.teal}}>{ct}</div>
-              <div style={{fontSize:".52rem",color:T.mute,textTransform:"uppercase",letterSpacing:.5}}>{lb}</div>
-            </div>)}
-          {/* Submit Content — earn points by contributing */}
-          <div onClick={()=>go("me")} style={{...T.card,textAlign:"center",padding:"12px 4px",marginBottom:0,cursor:"pointer",transition:"transform .12s,box-shadow .12s",background:"linear-gradient(135deg,"+T.tealBg+"88,#fff)",borderLeft:"2px solid "+T.teal,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 6px 16px rgba(13,107,110,0.15)"}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.04)"}}>
-            <div style={{fontSize:"1rem"}}>✍️</div>
-            <div style={{fontSize:".72rem",fontWeight:700,color:T.teal,lineHeight:1.2,marginTop:2}}>Submit</div>
-            <div style={{fontSize:".52rem",color:T.teal,textTransform:"uppercase",letterSpacing:.5,marginTop:2}}>Content</div>
-          </div>
+        {/* ═══ QUICK ACCESS ═══ */}
+        <div className="hm-qa">
+          {[
+            {k:"quiz",ic:"quiz",l:"Today's Quiz",s:"Daily clinical case",on:()=>go("quiz"),hero:true},
+            {k:"ev",ic:"calendar",l:"Events",s:"CME & conferences",on:()=>go("events")},
+            {k:"dia",ic:"book",l:"Aesthetic Diaries",s:"Cases & insights",on:()=>go("cases")},
+            {k:"for",ic:"message",l:"Forum",s:"Discuss with peers",on:()=>go("forum")},
+          ].map(c=><button key={c.k} className={"hm-qa-c"+(c.hero?" hero":"")} onClick={c.on}><span className="hm-qa-ic"><SkIc n={c.ic} s={20}/></span><span><b>{c.l}</b><small>{c.s}</small></span></button>)}
         </div>
+        <div className="hm-qb">
+          <button onClick={skGoVendors}><SkIc n="store" s={16}/>Vendors</button>
+          <button onClick={skGoInstitutes}><SkIc n="school" s={16}/>Institutes</button>
+          {skShowConsent&&<button onClick={()=>go("consent")}><span className="hm-tagpill">NEW</span><SkIc n="clipboard" s={16}/>Generate Consent</button>}
+          <button onClick={()=>go("study")}><span className="hm-tagpill">BETA</span><SkIc n="target" s={16}/>Try Study</button>
+          <button onClick={()=>go("articles")}><SkIc n="file" s={16}/>Articles</button>
+          <button className="dark" onClick={()=>go("advisor")}><span className="hm-tagpill">BETA</span><SkIc n="sparkles" s={16}/>AI Advisor</button>
+        </div>
+
+        {/* ═══ PERFORMANCE & CONTRIBUTION CARDS ═══ */}
+        <div className="hm-stats">
+          <div className="hm-stat hm-split click" onClick={()=>go("quiz")} role="button">
+            <div><span className="hm-stat-ic" style={{marginBottom:2}}><SkIc n="quiz" s={18}/></span><div className="hm-stat-v">{totA}</div><div className="hm-stat-l">Quizzes</div></div>
+            <div><div className="hm-stat-v" style={{color:acc>=50?T.ok:"#8F7133"}}>{acc}%</div><div className="hm-stat-l">Accuracy</div></div>
+          </div>
+          <HmStat gold ic="trophy" val={Number(spendablePoints||0).toLocaleString("en-IN")} label="Redeem points →" onClick={()=>go("rewards")}/>
+          <HmStat ic="file" val={articles.length} label="Articles" onClick={()=>go("articles")}/>
+          <HmStat ic="book" val={cases.length} label="Cases" onClick={()=>go("cases")}/>
+          <HmStat ic="message" val={forumPosts.length} label="Forum posts" onClick={()=>go("forum")}/>
+          <HmStat ic="video" val={videos.length} label="Videos" onClick={()=>go("videos")}/>
+          <HmStat ic="library" val={resources.length} label="Library" onClick={()=>go("library")}/>
+          <HmStat ic="upload" val={<span style={{fontSize:".9rem"}}>Submit</span>} label="Content" onClick={()=>go("me")}/>
+        </div>
+
 
         {/* ═══ PHASE 4: SPONSORED HOME SPOTLIGHT BANNER ═══
             Shows the first active home_banner placement. Clearly labelled "Sponsored". */}
         {(()=>{
           const activeBanner=sponsorPlacements.find(sp=>sp.status==="active"&&sp.placementType==="home_banner");
           if(!activeBanner)return null;
-          return(<a href={activeBanner.website||"#"} target="_blank" rel="noopener noreferrer" style={{display:"flex",alignItems:"center",gap:14,padding:"12px 16px",background:"linear-gradient(135deg,"+T.goldBg+",#fff)",border:"1px solid #e8d9a0",borderRadius:12,marginBottom:14,textDecoration:"none",cursor:"pointer",boxShadow:"0 2px 8px rgba(200,168,78,0.15)"}}>
+          return(<a href={activeBanner.website||"#"} target="_blank" rel="noopener noreferrer" style={{display:"flex",alignItems:"center",gap:14,padding:"12px 16px",background:"linear-gradient(135deg,"+T.goldBg+",#fff)",border:"1px solid #e8d9a0",borderRadius:12,marginBottom:14,textDecoration:"none",cursor:"pointer",boxShadow:"0 2px 8px rgba(198,161,91,0.15)"}}>
             {activeBanner.logo&&<img src={activeBanner.logo} alt={activeBanner.vendorName} style={{height:44,maxWidth:100,objectFit:"contain",borderRadius:6,flexShrink:0}}/>}
             <div style={{flex:1,minWidth:0}}>
               <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
-                <span style={{fontSize:".55rem",background:"rgba(200,168,78,0.3)",color:"#856404",padding:"1px 6px",borderRadius:4,fontWeight:700,letterSpacing:.8,textTransform:"uppercase"}}>Sponsored</span>
+                <span style={{fontSize:".55rem",background:"rgba(198,161,91,0.3)",color:"#856404",padding:"1px 6px",borderRadius:4,fontWeight:700,letterSpacing:.8,textTransform:"uppercase"}}>Sponsored</span>
                 <span style={{fontSize:".82rem",fontWeight:700,color:T.txt,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{activeBanner.title}</span>
               </div>
               {activeBanner.tagline&&<div style={{fontSize:".76rem",color:T.txt2,lineHeight:1.4,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{activeBanner.tagline}</div>}
@@ -6224,41 +6315,34 @@ ${forDownload
           </a>);
         })()}
 
-        {/* ═══ QUICK-ACCESS NEWS BUTTONS ═══
-            Each button smooth-scrolls to its corresponding section below.
-            Section IDs: sk-trials, sk-industry, sk-research, sk-fda */}
+        {/* ═══ INDUSTRY INFORMATION — each card scrolls to its section below ═══ */}
         {(()=>{
           const scrollTo=(id)=>{const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})};
           const btns=[
-            {id:"sk-industry", icon:"📰",label:"Industry News",   desc:"Aesthetic medicine", color:"#bf6a00",bg:"#fff8e1"},
-            {id:"sk-trials",   icon:"🧪",label:"Clinical Trials", desc:"Recruiting now",     color:"#0d6b6e",bg:"#e1f5ee"},
-            {id:"sk-research", icon:"🔬",label:"Latest Research", desc:"PubMed papers",      color:"#7a3e9a",bg:"#f3e8ff"},
-            {id:"sk-fda",      icon:"⚠️",label:"FDA Alerts",      desc:"Safety updates",     color:"#c5392a",bg:"#fce8e6"},
+            {id:"sk-industry",ic:"file",label:"Industry News",desc:"Aesthetic medicine"},
+            {id:"sk-trials",ic:"flask",label:"Clinical Trials",desc:"Recruiting now"},
+            {id:"sk-research",ic:"microscope",label:"Latest Research",desc:"PubMed papers"},
+            {id:"sk-fda",ic:"alert",label:"FDA Alerts",desc:"Safety updates"},
           ];
-          return(<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10,marginBottom:14}}>
-            {btns.map(b=><div key={b.id} onClick={()=>scrollTo(b.id)} style={{...T.card,padding:"14px 12px",cursor:"pointer",borderLeft:"3px solid "+b.color,display:"flex",alignItems:"center",gap:10,marginBottom:0,transition:"all .15s",boxShadow:"0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03)"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 6px 16px rgba(0,0,0,0.08)";e.currentTarget.style.borderLeftColor=b.color}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03)"}}>
-              <div style={{width:38,height:38,borderRadius:10,background:b.bg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"1.2rem",flexShrink:0}}>{b.icon}</div>
-              <div style={{minWidth:0,flex:1}}>
-                <div style={{fontSize:".82rem",fontWeight:700,color:T.txt,lineHeight:1.2,marginBottom:2}}>{b.label}</div>
-                <div style={{fontSize:".66rem",color:T.mute,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.desc}</div>
-              </div>
-            </div>)}
+          return(<div className="hm-news">
+            {btns.map(b=><div key={b.id} className="hm-news-c" onClick={()=>scrollTo(b.id)} role="button"><span className="hm-news-ic"><SkIc n={b.ic} s={18}/></span><div style={{minWidth:0,flex:1}}><b>{b.label}</b><small>{b.desc}</small></div><SkIc n="chevright" s={15}/></div>)}
           </div>);
         })()}
 
-        {/* ═══ QUICK POST COMPOSER — Facebook-style, all account types ═══ */}
-        <div style={{...T.card,marginTop:16}}>
-          <div style={{display:"flex",gap:10,alignItems:"flex-start"}}>
-            {(prof?.logo||uPhoto)?<img src={prof?.logo||uPhoto} style={{width:40,height:40,borderRadius:"50%",objectFit:"cover",flexShrink:0}}/>:<div style={{...T.av(40,T.tealBg,T.teal),flexShrink:0}}>{uIni}</div>}
-            <div style={{flex:1}}>
-              <textarea value={profileWallText} onChange={e=>setProfileWallText(e.target.value)} placeholder={`What's on your mind, ${uName.split(" ")[0]}?`} rows={2} style={{...T.txa,marginBottom:8}}/>
-              {profileWallImage&&<div style={{position:"relative",width:100,marginBottom:8}}>
+
+        {/* ═══ POST COMPOSER — all account types (same posting logic as before) ═══ */}
+        <div className="hm-card hm-comp">
+          <div style={{display:"flex",gap:12,alignItems:"flex-start"}}>
+            {(prof?.logo||prof?.photo||uPhoto)?<img src={prof?.logo||prof?.photo||uPhoto} alt="" style={{width:42,height:42,borderRadius:"50%",objectFit:"cover",flexShrink:0,border:"2px solid #E8D5A6"}}/>:<div style={{...T.av(42,"#F4E9D0","#50051B"),flexShrink:0}}>{uIni}</div>}
+            <div style={{flex:1,minWidth:0}}>
+              <textarea value={profileWallText} onChange={e=>setProfileWallText(e.target.value)} placeholder={`What's on your mind, ${skFirstDr}?`} rows={2}/>
+              {profileWallImage&&<div style={{position:"relative",width:100,margin:"10px 0 0"}}>
                 <img src={profileWallImage} alt="" style={{width:100,height:100,objectFit:"cover",borderRadius:8,border:"1px solid "+T.border}}/>
                 <button type="button" onClick={()=>setProfileWallImage("")} style={{position:"absolute",top:-6,right:-6,width:18,height:18,borderRadius:"50%",border:"none",background:T.err,color:"#fff",cursor:"pointer",fontSize:".6rem"}}>✕</button>
               </div>}
-              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}>
-                <label style={{...T.btnO,...T.btnSm,cursor:profileWallUploading?"default":"pointer",fontSize:".76rem"}}>
-                  {profileWallUploading?"⏳ Uploading...":"📷 Add photo"}
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexWrap:"wrap",marginTop:10}}>
+                <label className="hm-tool" style={{cursor:profileWallUploading?"default":"pointer"}}>
+                  <SkIc n="image" s={16}/>{profileWallUploading?"Uploading...":"Add Photo"}
                   <input type="file" accept="image/*" disabled={profileWallUploading} onChange={async e=>{
                     const f=e.target.files?.[0];if(!f)return;
                     if(f.size>5*1024*1024){sh("Image must be under 5MB");return}
@@ -6268,7 +6352,7 @@ ${forDownload
                     setProfileWallUploading(false);e.target.value="";
                   }} style={{display:"none"}}/>
                 </label>
-                <button onClick={async()=>{
+                <button className="hm-post" onClick={async()=>{
                   if(!profileWallText.trim()&&!profileWallImage){sh("Write something or add a photo first");return}
                   try{
                     await fbAdd("wallPosts",{vendorId:au.uid,vendorName:prof?.companyName||uName,vendorPhoto:prof?.logo||uPhoto||"",imageUrl:profileWallImage,caption:profileWallText.trim(),active:true,likes:[],flags:[]});
@@ -6276,14 +6360,17 @@ ${forDownload
                     sh("✅ Posted!");
                     loadData();
                   }catch(e){sh("Failed to post")}
-                }} style={{...T.btn,padding:"7px 18px",fontSize:".82rem"}}>Post</button>
-              </div>
-              <div style={{fontSize:".68rem",color:T.mute,marginTop:8,paddingTop:8,borderTop:"1px solid "+T.border,lineHeight:1.5}}>
-                ⚠️ SKINARIO is a professional medical community. Posts must be respectful and clinically relevant. Content that is spam, defamatory, sexually explicit, hateful, misleading, or violates community standards will be removed and repeat offenders may lose posting privileges.
+                }}><SkIc n="send" s={15}/>Post</button>
               </div>
             </div>
           </div>
+          {!hmRulesHide&&<div className="hm-rules">
+            <SkIc n="info" s={16}/>
+            <div>SKINARIO is a professional medical community. Posts must be respectful and clinically relevant. Content that is spam, defamatory, sexually explicit, hateful, misleading, or violates community standards will be removed and repeat offenders may lose posting privileges.</div>
+            <button type="button" aria-label="Dismiss" title="Dismiss" onClick={()=>{setHmRulesHide(true);try{localStorage.setItem("sk_rules_ok","1")}catch(e){}}}><SkIc n="x" s={15}/></button>
+          </div>}
         </div>
+
 
         {/* ═══ WALL FEED ═══ */}
         {(()=>{
@@ -6501,11 +6588,11 @@ ${forDownload
           if(eligible.length<2)return null;
           return(<div>
           {/* AI Advisor promo banner */}
-          <div onClick={()=>go("advisor")} style={{...T.card,padding:0,marginBottom:14,overflow:"hidden",cursor:"pointer",background:"linear-gradient(135deg,#0d6b6e,#0a5c5f)",color:"#fff",borderRadius:14,transition:"transform .15s"}} onMouseEnter={e=>e.currentTarget.style.transform="translateY(-2px)"} onMouseLeave={e=>e.currentTarget.style.transform=""}>
+          <div onClick={()=>go("advisor")} style={{...T.card,padding:0,marginBottom:14,overflow:"hidden",cursor:"pointer",background:"linear-gradient(135deg,#50051B,#370011)",color:"#fff",borderRadius:14,transition:"transform .15s"}} onMouseEnter={e=>e.currentTarget.style.transform="translateY(-2px)"} onMouseLeave={e=>e.currentTarget.style.transform=""}>
             <div style={{padding:"20px 22px",display:"flex",alignItems:"center",gap:14}}>
               <div style={{width:52,height:52,borderRadius:12,background:"rgba(255,255,255,0.12)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"1.6rem",flexShrink:0}}>🧠</div>
               <div style={{flex:1}}>
-                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:3,flexWrap:"wrap"}}><span style={{fontSize:"1.05rem",fontWeight:700}}>AI Clinic Growth Advisor</span><span style={{fontSize:".48rem",fontWeight:700,background:"rgba(200,168,78,0.9)",color:"#fff",padding:"2px 7px",borderRadius:4,letterSpacing:.8}}>AI POWERED</span><span style={{fontSize:".48rem",fontWeight:700,background:"rgba(255,255,255,0.2)",padding:"2px 7px",borderRadius:4,letterSpacing:.6}}>BETA</span></div>
+                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:3,flexWrap:"wrap"}}><span style={{fontSize:"1.05rem",fontWeight:700}}>AI Clinic Growth Advisor</span><span style={{fontSize:".48rem",fontWeight:700,background:"rgba(198,161,91,0.9)",color:"#fff",padding:"2px 7px",borderRadius:4,letterSpacing:.8}}>AI POWERED</span><span style={{fontSize:".48rem",fontWeight:700,background:"rgba(255,255,255,0.2)",padding:"2px 7px",borderRadius:4,letterSpacing:.6}}>BETA</span></div>
                 <div style={{fontSize:".8rem",opacity:0.9,lineHeight:1.5}}>Pricing strategy, marketing plans, growth advice — tailored for Indian aesthetic practice.</div>
               </div>
               <div style={{fontSize:"1.3rem",opacity:0.5,flexShrink:0}}>→</div>
@@ -6575,10 +6662,10 @@ ${forDownload
             </div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12}}>
               {eligible.map(v=><div key={v.id} onClick={()=>{setSelV(v);go("videos")}} style={{background:"#fff",borderRadius:10,overflow:"hidden",border:"1px solid "+T.border,cursor:"pointer",transition:"all .15s"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 8px 20px rgba(0,0,0,0.07)"}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow=""}}>
-                <div style={{aspectRatio:"16/9",overflow:"hidden",background:"#1a1a1a",position:"relative"}}>
+                <div style={{aspectRatio:"16/9",overflow:"hidden",background:"#202124",position:"relative"}}>
                   {v.thumb&&<img src={v.thumb} alt="" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>}
                   <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center"}}>
-                    <div style={{width:48,height:48,borderRadius:"50%",background:"rgba(255,255,255,0.95)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"1.1rem",color:"#1a1a1a"}}>▶</div>
+                    <div style={{width:48,height:48,borderRadius:"50%",background:"rgba(255,255,255,0.95)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"1.1rem",color:"#202124"}}>▶</div>
                   </div>
                 </div>
                 <div style={{padding:12}}>
@@ -6597,7 +6684,7 @@ ${forDownload
 
           // Topic → color mapping (used for research circles)
           const topicColor=(t)=>{
-            const map={"Botox & Neurotoxins":["#fce8e6","#c5392a"],"Dermal Fillers":["#e3f2fd","#1565c0"],"Threads":["#f3e5f5","#6a1b9a"],"PDRN & Polynucleotides":["#e1f5ee","#0d6b6e"],"Peptides & Skin Boosters":["#fff3e0","#bf360c"],"Chemical Peels":["#fce4ec","#880e4f"],"Laser & Energy Devices":["#fff8e1","#bf6a00"],"Hair Restoration":["#efebe9","#4e342e"],"Body Contouring":["#e8eaf6","#283593"],"Anti-Aging & Regenerative":["#e8f5e9","#1b5e20"],"Skincare Science":["#f1f8e9","#33691e"],"Pigmentation & Melasma":["#fce4ec","#ad1457"],"Acne & Scars":["#ede7f6","#311b92"],"Practice Management":["#eceff1","#37474f"]};
+            const map={"Botox & Neurotoxins":["#fce8e6","#c5392a"],"Dermal Fillers":["#e3f2fd","#1565c0"],"Threads":["#f3e5f5","#6a1b9a"],"PDRN & Polynucleotides":["#F6EBEE","#50051B"],"Peptides & Skin Boosters":["#fff3e0","#bf360c"],"Chemical Peels":["#fce4ec","#880e4f"],"Laser & Energy Devices":["#fff8e1","#bf6a00"],"Hair Restoration":["#efebe9","#4e342e"],"Body Contouring":["#e8eaf6","#283593"],"Anti-Aging & Regenerative":["#e8f5e9","#1b5e20"],"Skincare Science":["#f1f8e9","#33691e"],"Pigmentation & Melasma":["#fce4ec","#ad1457"],"Acne & Scars":["#ede7f6","#311b92"],"Practice Management":["#eceff1","#37474f"]};
             return map[t]||[T.tealBg,T.teal];
           };
           const placeholderFor=(cat)=>{const[bg,fg]=topicColor(cat);return{bg,fg}};
@@ -6810,6 +6897,54 @@ ${forDownload
         {/* ═══ RIGHT SIDEBAR ═══ */}
         <aside style={{minWidth:0,display:"flex",flexDirection:"column",gap:14}} className="home-sidebar">
 
+          {/* Trending Now (restyled) */}
+          {(()=>{
+            const sevenDaysAgo=new Date();sevenDaysAgo.setDate(sevenDaysAgo.getDate()-7);
+            const trending=[...forumPosts]
+              .filter(p=>{try{return new Date(p.date)>=sevenDaysAgo}catch{return false}})
+              .sort((a,b)=>(b.likes||0)-(a.likes||0))
+              .slice(0,4);
+            const display=trending.length?trending:forumPosts.slice(0,4);
+            if(!display.length)return null;
+            const cn=v=>Array.isArray(v)?v.length:(typeof v==="number"?v:0);
+            return(<div className="hm-card hm-pan">
+              <div className="hm-ph"><h4><SkIc n="flame" s={18}/>Trending Now</h4><span className="all" onClick={()=>go("forum")}>All →</span></div>
+              {display.map(p=>{const thumb=(p.images&&p.images[0])||p.image||"";return<div key={p.id} className="hm-tr" onClick={()=>{go("forum");setTimeout(()=>{setSelFP(p);window.scrollTo(0,0)},50)}}>
+                <div style={{flex:1,minWidth:0}}>
+                  <small>{p.cat||"General"}</small>
+                  <b>{p.title}</b>
+                  <div className="hm-tr-m"><span><SkIc n="heart" s={13}/>{cn(p.likes)}</span><span><SkIc n="message" s={13}/>{cn(p.comments)||p.replies||0}</span></div>
+                </div>
+                {thumb&&<img src={thumb} alt="" onError={e=>{e.currentTarget.style.display="none"}}/>}
+              </div>})}
+            </div>)
+          })()}
+
+          {/* My Activity */}
+          {(()=>{
+            const now=new Date();
+            const startOf=actPeriod==="month"?new Date(now.getFullYear(),now.getMonth(),1).getTime():0;
+            const tsOf=x=>{const c=x?.createdAt;const v=c?.seconds?c.seconds*1000:(typeof c==="number"?c:0);return v||Date.parse(x?.date||"")||0};
+            const inP=x=>startOf===0||tsOf(x)>=startOf;
+            const mine=(arr,key)=>(arr||[]).filter(x=>x&&x[key]===au?.uid&&inP(x));
+            const cn=v=>Array.isArray(v)?v.length:(typeof v==="number"?v:0);
+            const myPosts=[...mine(forumPosts,"uid"),...mine(cases,"uid"),...mine(wallPosts,"vendorId")];
+            const engage=myPosts.reduce((s,p)=>s+cn(p.likes)+cn(p.comments),0);
+            const contrib=(submissions||[]).filter(x=>(x.submitterUid===au?.uid||x.uid===au?.uid)&&inP(x)).length;
+            return(<div className="hm-card hm-pan">
+              <div className="hm-ph"><h4><SkIc n="activity" s={18}/>My Activity</h4>
+                <select className="hm-sel" value={actPeriod} onChange={e=>setActPeriod(e.target.value)} aria-label="Period"><option value="month">This Month</option><option value="all">All Time</option></select>
+              </div>
+              <div className="hm-act">
+                <HmStat ic="file" val={myPosts.length} label="Posts"/>
+                <HmStat ic="thumb" val={engage} label="Engagements"/>
+                <HmStat ic="edit" val={contrib} label="Contributions"/>
+                <HmStat gold ic="trophy" val={Number(prof?.points||0).toLocaleString("en-IN")} label="Points" onClick={()=>go("rewards")}/>
+              </div>
+            </div>)
+          })()}
+
+
           {/* Saved items widget */}
           {(()=>{
             const items=[];
@@ -6855,28 +6990,6 @@ ${forDownload
             </div>)
           })()}
 
-          {/* Trending discussions widget */}
-          {(()=>{
-            const sevenDaysAgo=new Date();sevenDaysAgo.setDate(sevenDaysAgo.getDate()-7);
-            const trending=[...forumPosts]
-              .filter(p=>{try{return new Date(p.date)>=sevenDaysAgo}catch{return false}})
-              .sort((a,b)=>(b.likes||0)-(a.likes||0))
-              .slice(0,4);
-            const display=trending.length?trending:forumPosts.slice(0,4);
-            if(!display.length)return null;
-            return(<div style={{...T.card,marginBottom:0,padding:18}}>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-                <h4 style={{fontSize:".95rem",fontWeight:700,margin:0,display:"flex",alignItems:"center",gap:6}}>🔥 Trending now</h4>
-                <span onClick={()=>go("forum")} style={{fontSize:".74rem",color:T.teal,cursor:"pointer",fontWeight:500}}>All →</span>
-              </div>
-              {display.map((p,i)=><div key={p.id} onClick={()=>go("forum")} style={{padding:"10px 0",borderBottom:i<display.length-1?"1px solid "+T.border:"none",cursor:"pointer"}}>
-                <div style={{fontSize:".62rem",color:T.teal,textTransform:"uppercase",fontWeight:600,letterSpacing:1,marginBottom:4}}>{p.cat||"General"}</div>
-                <div style={{fontSize:".88rem",fontWeight:500,lineHeight:1.4,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden",marginBottom:5}}>{p.title}</div>
-                <div style={{display:"flex",gap:12,fontSize:".72rem",color:T.mute}}><span>❤️ {p.likes||0}</span><span>{p.author?p.author.split(" ")[0]:"User"}</span></div>
-              </div>)}
-            </div>)
-          })()}
-
           {/* Upcoming events widget */}
           {(()=>{
             const todayStr=ds(getIST());
@@ -6910,7 +7023,7 @@ ${forDownload
         const myPendingInvites=adminMessages.filter(m=>m.type==="company_invite"&&m.uid===au?.uid&&m.status==="pending");
 
         return(<div style={{maxWidth:900,margin:"0 auto"}}>
-          <div style={{...T.card,padding:"20px 24px",marginBottom:14,background:"linear-gradient(135deg,#0d6b6e,#0a5c5f)",color:"#fff",borderRadius:14}}>
+          <div style={{...T.card,padding:"20px 24px",marginBottom:14,background:"linear-gradient(135deg,#50051B,#370011)",color:"#fff",borderRadius:14}}>
             <h2 style={{fontSize:"1.3rem",fontWeight:700,margin:0}}>👥 My Team & Associations</h2>
             <div style={{fontSize:".82rem",opacity:0.8,marginTop:4}}>All your company, institute, and pharma associations in one place.</div>
           </div>
@@ -6948,7 +7061,7 @@ ${forDownload
               const roleInfo=COMPANY_ROLES.find(r=>r.id===co.role);
               const canEdit=EDIT_ROLES.includes(co.role);
               const staffCount=allUsers.filter(u=>(Array.isArray(u.companies)?u.companies:[]).some(c=>c.id===co.id)).length;
-              return(<div key={co.id} onClick={()=>{const u=allUsers.find(x=>x.id===co.id);if(u){setSelU(u);go("profile",true)}}} style={{padding:14,background:T.bg,borderRadius:10,marginBottom:8,borderLeft:"3px solid "+(co.role==="owner"||co.role==="director"?T.teal:co.role==="admin"?"#c8a84e":T.border),cursor:"pointer",transition:"all .15s"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,0.08)"}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow=""}}>
+              return(<div key={co.id} onClick={()=>{const u=allUsers.find(x=>x.id===co.id);if(u){setSelU(u);go("profile",true)}}} style={{padding:14,background:T.bg,borderRadius:10,marginBottom:8,borderLeft:"3px solid "+(co.role==="owner"||co.role==="director"?T.teal:co.role==="admin"?"#C6A15B":T.border),cursor:"pointer",transition:"all .15s"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,0.08)"}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow=""}}>
                 <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
                   {owner?.logo||owner?.photo?<img src={owner.logo||owner.photo} style={{width:40,height:40,borderRadius:10,objectFit:"cover"}}/>:<div style={{width:40,height:40,borderRadius:10,background:T.tealBg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"1.2rem"}}>{coType==="institute"?"🎓":coType==="brand"||coType==="vendor"?"🏭":"🏢"}</div>}
                   <div style={{flex:1}}>
@@ -6956,7 +7069,7 @@ ${forDownload
                     <div style={{fontSize:".68rem",color:T.mute}}>{coType==="institute"?"Institute":coType==="brand"?"Pharma/Brand":coType==="vendor"?"Vendor":"Organization"} · {staffCount+1} members</div>
                   </div>
                   <div style={{textAlign:"right"}}>
-                    <div style={{fontSize:".74rem",fontWeight:600,color:co.role==="owner"?T.teal:co.role==="director"?"#c8a84e":T.txt2}}>{roleInfo?.label||co.role}</div>
+                    <div style={{fontSize:".74rem",fontWeight:600,color:co.role==="owner"?T.teal:co.role==="director"?"#C6A15B":T.txt2}}>{roleInfo?.label||co.role}</div>
                     {canEdit&&<div style={{fontSize:".58rem",color:"#1a7d42"}}>✏️ Can edit</div>}
                   </div>
                 </div>
@@ -7122,7 +7235,7 @@ ${forDownload
                 <div style={{position:"relative",width:80,height:80,flexShrink:0}}>
                   <svg viewBox="0 0 36 36" style={{width:80,height:80,transform:"rotate(-90deg)"}}>
                     <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e8e8e8" strokeWidth="3"/>
-                    <circle cx="18" cy="18" r="15.5" fill="none" stroke={spotsLeft===0?"#c0392b":spotsLeft<=5?"#c8a84e":"#0d6b6e"} strokeWidth="3" strokeDasharray={`${pctFull*0.974} 100`} strokeLinecap="round" style={{transition:"stroke-dasharray 1s ease"}}/>
+                    <circle cx="18" cy="18" r="15.5" fill="none" stroke={spotsLeft===0?"#c0392b":spotsLeft<=5?"#C6A15B":"#50051B"} strokeWidth="3" strokeDasharray={`${pctFull*0.974} 100`} strokeLinecap="round" style={{transition:"stroke-dasharray 1s ease"}}/>
                   </svg>
                   <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
                     <div style={{fontSize:"1rem",fontWeight:700,color:spotsLeft===0?T.err:T.teal}}>{pctFull}%</div>
@@ -7181,7 +7294,7 @@ ${forDownload
           {/* LEFT — Chat */}
           <div style={{minWidth:0}}>
             {/* Header */}
-            <div style={{...T.card,padding:"20px 22px",marginBottom:14,background:"linear-gradient(135deg,#0d6b6e,#0a5c5f)",color:"#fff",borderRadius:14}}>
+            <div style={{...T.card,padding:"20px 22px",marginBottom:14,background:"linear-gradient(135deg,#50051B,#370011)",color:"#fff",borderRadius:14}}>
               <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:8}}>
                 <div style={{width:48,height:48,borderRadius:12,background:"rgba(255,255,255,0.15)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"1.6rem"}}>🧠</div>
                 <div>
@@ -7239,7 +7352,7 @@ ${forDownload
               {competitors&&<div style={{marginTop:12}}>
                 {/* Summary stats */}
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(80px,1fr))",gap:6,marginBottom:10}}>
-                  {[["Total",competitors.summary.totalFound,"#0d6b6e"],["Avg ★",competitors.summary.avgRating,"#c8a84e"],["Avg Rev",competitors.summary.avgReviews,"#555"],["<5km",competitors.summary.within5km,"#c0392b"],["4.5+★",competitors.summary.topRated,"#1a7d42"]].map(([l,v,c])=><div key={l} style={{textAlign:"center",padding:7,background:T.bg,borderRadius:6}}>
+                  {[["Total",competitors.summary.totalFound,"#50051B"],["Avg ★",competitors.summary.avgRating,"#C6A15B"],["Avg Rev",competitors.summary.avgReviews,"#555"],["<5km",competitors.summary.within5km,"#c0392b"],["4.5+★",competitors.summary.topRated,"#1a7d42"]].map(([l,v,c])=><div key={l} style={{textAlign:"center",padding:7,background:T.bg,borderRadius:6}}>
                     <div style={{fontSize:".95rem",fontWeight:700,color:c}}>{v}</div>
                     <div style={{fontSize:".52rem",color:T.mute,textTransform:"uppercase"}}>{l}</div>
                   </div>)}
@@ -7248,7 +7361,7 @@ ${forDownload
                 {/* Rating distribution bar chart */}
                 <div style={{marginBottom:10,padding:10,background:T.bg,borderRadius:8}}>
                   <div style={{fontSize:".7rem",fontWeight:700,color:T.mute,marginBottom:6}}>RATING DISTRIBUTION</div>
-                  {[["4.5-5.0★",competitors.competitors.filter(c=>c.rating>=4.5).length,"#1a7d42"],["4.0-4.4★",competitors.competitors.filter(c=>c.rating>=4&&c.rating<4.5).length,"#4caf50"],["3.5-3.9★",competitors.competitors.filter(c=>c.rating>=3.5&&c.rating<4).length,"#c8a84e"],["<3.5★",competitors.competitors.filter(c=>c.rating<3.5&&c.rating>0).length,"#c0392b"],["No rating",competitors.competitors.filter(c=>!c.rating||c.rating===0).length,"#999"]].map(([label,count,color])=>count>0&&<div key={label} style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
+                  {[["4.5-5.0★",competitors.competitors.filter(c=>c.rating>=4.5).length,"#1a7d42"],["4.0-4.4★",competitors.competitors.filter(c=>c.rating>=4&&c.rating<4.5).length,"#4caf50"],["3.5-3.9★",competitors.competitors.filter(c=>c.rating>=3.5&&c.rating<4).length,"#C6A15B"],["<3.5★",competitors.competitors.filter(c=>c.rating<3.5&&c.rating>0).length,"#c0392b"],["No rating",competitors.competitors.filter(c=>!c.rating||c.rating===0).length,"#999"]].map(([label,count,color])=>count>0&&<div key={label} style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
                     <span style={{fontSize:".64rem",width:55,textAlign:"right",color:T.mute}}>{label}</span>
                     <div style={{flex:1,height:12,background:"#e8e8e8",borderRadius:3,overflow:"hidden"}}>
                       <div style={{height:"100%",width:Math.round(count/competitors.competitors.length*100)+"%",background:color,borderRadius:3,minWidth:count>0?8:0}}/>
@@ -7260,7 +7373,7 @@ ${forDownload
                 {/* Distance distribution */}
                 <div style={{marginBottom:10,padding:10,background:T.bg,borderRadius:8}}>
                   <div style={{fontSize:".7rem",fontWeight:700,color:T.mute,marginBottom:6}}>DISTANCE BREAKDOWN</div>
-                  {[["0-2 km",competitors.competitors.filter(c=>c.distanceKm<=2).length,"#c0392b"],["2-5 km",competitors.competitors.filter(c=>c.distanceKm>2&&c.distanceKm<=5).length,"#e67e22"],["5-10 km",competitors.competitors.filter(c=>c.distanceKm>5&&c.distanceKm<=10).length,"#c8a84e"],["10-15 km",competitors.competitors.filter(c=>c.distanceKm>10).length,"#1a7d42"]].map(([label,count,color])=><div key={label} style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
+                  {[["0-2 km",competitors.competitors.filter(c=>c.distanceKm<=2).length,"#c0392b"],["2-5 km",competitors.competitors.filter(c=>c.distanceKm>2&&c.distanceKm<=5).length,"#e67e22"],["5-10 km",competitors.competitors.filter(c=>c.distanceKm>5&&c.distanceKm<=10).length,"#C6A15B"],["10-15 km",competitors.competitors.filter(c=>c.distanceKm>10).length,"#1a7d42"]].map(([label,count,color])=><div key={label} style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
                     <span style={{fontSize:".64rem",width:55,textAlign:"right",color:T.mute}}>{label}</span>
                     <div style={{flex:1,height:12,background:"#e8e8e8",borderRadius:3,overflow:"hidden"}}>
                       <div style={{height:"100%",width:Math.max(count>0?8:0,Math.round(count/Math.max(1,competitors.competitors.length)*100))+"%",background:color,borderRadius:3}}/>
@@ -7273,14 +7386,14 @@ ${forDownload
                 <div style={{marginBottom:10}}>
                   <div style={{fontSize:".7rem",fontWeight:700,color:T.mute,marginBottom:6}}>ALL COMPETITORS ({competitors.competitors.length})</div>
                   <div style={{display:"flex",flexDirection:"column",gap:4,maxHeight:300,overflowY:"auto"}}>
-                    {competitors.competitors.map((c,i)=><div key={c.id} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 10px",background:i%2===0?T.bg:"#fff",borderRadius:6,fontSize:".76rem",borderLeft:"3px solid "+(c.rating>=4.5?"#1a7d42":c.rating>=4?"#4caf50":c.rating>=3.5?"#c8a84e":"#c0392b")}}>
+                    {competitors.competitors.map((c,i)=><div key={c.id} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 10px",background:i%2===0?T.bg:"#fff",borderRadius:6,fontSize:".76rem",borderLeft:"3px solid "+(c.rating>=4.5?"#1a7d42":c.rating>=4?"#4caf50":c.rating>=3.5?"#C6A15B":"#c0392b")}}>
                       <span style={{fontSize:".64rem",color:T.mute,width:18,textAlign:"right"}}>{i+1}</span>
                       <div style={{flex:1,minWidth:0}}>
                         <div style={{fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name}</div>
                         <div style={{fontSize:".62rem",color:T.mute}}>{c.distanceKm}km · {c.address?.split(",").slice(0,2).join(",")}</div>
                       </div>
                       <div style={{textAlign:"right",flexShrink:0}}>
-                        <div style={{fontWeight:700,color:c.rating>=4.5?"#1a7d42":c.rating>=4?"#4caf50":c.rating>=3.5?"#c8a84e":"#c0392b"}}>{c.rating||"—"}★</div>
+                        <div style={{fontWeight:700,color:c.rating>=4.5?"#1a7d42":c.rating>=4?"#4caf50":c.rating>=3.5?"#C6A15B":"#c0392b"}}>{c.rating||"—"}★</div>
                         <div style={{fontSize:".58rem",color:T.mute}}>{c.reviewCount} reviews</div>
                       </div>
                     </div>)}
@@ -7288,7 +7401,7 @@ ${forDownload
                 </div>
 
                 {/* ═══ MARKET INTELLIGENCE DASHBOARD — all client-side, zero extra cost ═══ */}
-                <div style={{marginBottom:12,padding:12,background:"linear-gradient(135deg,#0d6b6e08,#c8a84e08)",borderRadius:10,border:"1px solid "+T.teal+"22"}}>
+                <div style={{marginBottom:12,padding:12,background:"linear-gradient(135deg,#50051B08,#C6A15B08)",borderRadius:10,border:"1px solid "+T.teal+"22"}}>
                   <div style={{fontSize:".82rem",fontWeight:700,color:T.teal,marginBottom:10}}>📊 Market Intelligence Report</div>
 
                   {/* YOUR POSITION vs MARKET */}
@@ -7311,7 +7424,7 @@ ${forDownload
                         <div style={{fontSize:".68rem",fontWeight:700,color:T.mute,textTransform:"uppercase",marginBottom:6}}>💰 Revenue snapshot</div>
                         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
                           <div style={{textAlign:"center"}}><div style={{fontSize:"1.1rem",fontWeight:700,color:T.teal}}>₹{(myRevenue/1000).toFixed(0)}K</div><div style={{fontSize:".56rem",color:T.mute}}>Monthly est.</div></div>
-                          <div style={{textAlign:"center"}}><div style={{fontSize:"1.1rem",fontWeight:700,color:"#c8a84e"}}>₹{(myRevenue*12/100000).toFixed(1)}L</div><div style={{fontSize:".56rem",color:T.mute}}>Annual est.</div></div>
+                          <div style={{textAlign:"center"}}><div style={{fontSize:"1.1rem",fontWeight:700,color:"#C6A15B"}}>₹{(myRevenue*12/100000).toFixed(1)}L</div><div style={{fontSize:".56rem",color:T.mute}}>Annual est.</div></div>
                         </div>
                         <div style={{marginTop:8,fontSize:".66rem",color:T.txt2}}>
                           If you increase avg ticket by 20%: <b style={{color:"#1a7d42"}}>₹{(myRevenue*1.2/1000).toFixed(0)}K/mo</b> (+₹{(myRevenue*0.2/1000).toFixed(0)}K)
@@ -7356,7 +7469,7 @@ ${forDownload
                             <div style={{fontSize:".7rem",fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name}</div>
                           </div>
                           <div style={{width:100,height:8,background:"#e8e8e8",borderRadius:3,overflow:"hidden"}}>
-                            <div style={{height:"100%",width:Math.round((c.reviewCount/topReviews)*100)+"%",background:i===0?"#c8a84e":i<3?"#0d6b6e":"#aaa",borderRadius:3}}/>
+                            <div style={{height:"100%",width:Math.round((c.reviewCount/topReviews)*100)+"%",background:i===0?"#C6A15B":i<3?"#50051B":"#aaa",borderRadius:3}}/>
                           </div>
                           <span style={{fontSize:".62rem",fontWeight:700,minWidth:40,textAlign:"right"}}>{c.reviewCount}</span>
                         </div>)}
@@ -7371,7 +7484,7 @@ ${forDownload
                           const lowReview=comps.filter(c=>c.reviewCount<50).length;
                           const farAway=comps.filter(c=>c.distanceKm>5).length;
                           const score=Math.min(100,Math.round((lowRated/Math.max(1,comps.length)*30)+(lowReview/Math.max(1,comps.length)*30)+(farAway/Math.max(1,comps.length)*40)));
-                          const scoreColor=score>=60?"#1a7d42":score>=40?"#c8a84e":"#c0392b";
+                          const scoreColor=score>=60?"#1a7d42":score>=40?"#C6A15B":"#c0392b";
                           return(<>
                             <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
                               <div style={{fontSize:"1.5rem",fontWeight:700,color:scoreColor}}>{score}/100</div>
@@ -7407,7 +7520,7 @@ ${forDownload
                           <span style={{fontSize:".6rem",width:14,textAlign:"right",color:T.mute}}>{i+1}</span>
                           <div style={{flex:1,fontSize:".68rem",fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name}</div>
                           <div style={{width:80,height:7,background:"#e8e8e8",borderRadius:3,overflow:"hidden"}}>
-                            <div style={{height:"100%",width:Math.min(100,(c.photoCount||0)/10*100)+"%",background:c.photoCount>=10?"#1a7d42":c.photoCount>=5?"#c8a84e":"#c0392b",borderRadius:3}}/>
+                            <div style={{height:"100%",width:Math.min(100,(c.photoCount||0)/10*100)+"%",background:c.photoCount>=10?"#1a7d42":c.photoCount>=5?"#C6A15B":"#c0392b",borderRadius:3}}/>
                           </div>
                           <span style={{fontSize:".6rem",fontWeight:700,minWidth:25,textAlign:"right"}}>{c.photoCount||0}</span>
                         </div>)}
@@ -7418,7 +7531,7 @@ ${forDownload
                 </div>
 
                 {/* ═══ AI-POWERED MARKETING INSIGHTS — uses existing Gemini, zero extra ═══ */}
-                <div style={{marginBottom:10,padding:10,background:"linear-gradient(135deg,#0d6b6e05,#c8a84e10)",borderRadius:8,border:"1px solid "+T.gold+"33"}}>
+                <div style={{marginBottom:10,padding:10,background:"linear-gradient(135deg,#50051B05,#C6A15B10)",borderRadius:8,border:"1px solid "+T.gold+"33"}}>
                   <div style={{fontSize:".72rem",fontWeight:700,color:T.goldD,marginBottom:8}}>🎯 AI MARKETING INSIGHTS (no extra cost)</div>
                   <div style={{display:"flex",flexDirection:"column",gap:5}}>
                     {(()=>{
@@ -7448,20 +7561,20 @@ ${forDownload
                     }} style={{textAlign:"left",padding:"7px 10px",background:locked?"#f9f9f9":"#fff",border:"1px solid "+(locked?"#ddd":T.gold+"44"),borderRadius:6,cursor:"pointer",fontSize:".7rem",color:locked?T.mute:T.txt2,fontFamily:"inherit",lineHeight:1.4,position:"relative",opacity:locked?0.85:1}} onMouseEnter={e=>{if(!locked){e.currentTarget.style.borderColor=T.goldD;e.currentTarget.style.background=T.goldBg}}} onMouseLeave={e=>{if(!locked){e.currentTarget.style.borderColor=T.gold+"44";e.currentTarget.style.background="#fff"}}}>
                       <span style={{display:"flex",alignItems:"center",gap:6}}>
                         {label}
-                        {locked&&<span style={{marginLeft:"auto",fontSize:".58rem",fontWeight:700,background:"linear-gradient(135deg,#c8a84e,#a88832)",color:"#fff",padding:"2px 8px",borderRadius:4,flexShrink:0}}>🔒 ₹100</span>}
+                        {locked&&<span style={{marginLeft:"auto",fontSize:".58rem",fontWeight:700,background:"linear-gradient(135deg,#C6A15B,#a88832)",color:"#fff",padding:"2px 8px",borderRadius:4,flexShrink:0}}>🔒 ₹100</span>}
                       </span>
                     </button>);
                     })()}
                   </div>
                   {/* Bundle offer — hidden if already premium */}
-                  {!(Array.isArray(prof?.premiumFeatures)&&prof.premiumFeatures.includes("advisor_marketing"))&&<div style={{marginTop:8,padding:"10px 12px",background:"linear-gradient(135deg,#c8a84e15,#c8a84e08)",borderRadius:8,border:"1.5px solid "+T.gold,textAlign:"center"}}>
+                  {!(Array.isArray(prof?.premiumFeatures)&&prof.premiumFeatures.includes("advisor_marketing"))&&<div style={{marginTop:8,padding:"10px 12px",background:"linear-gradient(135deg,#C6A15B15,#C6A15B08)",borderRadius:8,border:"1.5px solid "+T.gold,textAlign:"center"}}>
                     <div style={{fontSize:".74rem",fontWeight:700,color:T.goldD,marginBottom:2}}>🎁 Unlock all 3 — <span style={{textDecoration:"line-through",opacity:0.6}}>₹300</span> ₹200</div>
                     <div style={{fontSize:".6rem",color:T.mute,marginBottom:6}}>Digital strategy + Content calendar + #1 plan — save ₹100</div>
                     <button onClick={async()=>{
                       if(window.confirm("🎁 Unlock ALL 3 premium insights for ₹200 (save ₹100).\n\nSend request to admin?")){
                         try{await fbAdd("adminMessages",{uid:au?.uid,name:uName,email:au?.email||"",subject:"🎁 Bundle: All 3 premium insights (₹200)",message:"I want the complete marketing bundle:\n• Digital marketing strategy\n• Content calendar\n• How to get to #1\n\nBundle: ₹200 (save ₹100). Please share payment details.",type:"advisor_unlock_bundle",status:"pending",createdAt:Date.now()});sh("✅ Bundle request sent!");}catch(e){sh("Failed")}
                       }
-                    }} style={{background:"linear-gradient(135deg,#c8a84e,#a88832)",color:"#fff",border:"none",borderRadius:6,padding:"7px 20px",fontSize:".76rem",fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>Unlock bundle — ₹200</button>
+                    }} style={{background:"linear-gradient(135deg,#C6A15B,#a88832)",color:"#fff",border:"none",borderRadius:6,padding:"7px 20px",fontSize:".76rem",fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>Unlock bundle — ₹200</button>
                   </div>}
                 </div>
 
@@ -7506,7 +7619,7 @@ ${forDownload
                 <button onClick={()=>setAdvisorViewChat(null)} style={{...T.btnO,...T.btnSm,fontSize:".68rem"}}>← Back to chat</button>
               </div>
               {(advisorViewChat.messages||[]).map((msg,i)=><div key={i} style={{display:"flex",gap:10,marginBottom:10,flexDirection:msg.role==="user"?"row-reverse":"row"}}>
-                <div style={{width:30,height:30,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:".8rem",...(msg.role==="user"?{background:T.tealBg,color:T.teal}:{background:"#0d6b6e",color:"#fff"})}}>{msg.role==="user"?"👤":"🧠"}</div>
+                <div style={{width:30,height:30,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:".8rem",...(msg.role==="user"?{background:T.tealBg,color:T.teal}:{background:"#50051B",color:"#fff"})}}>{msg.role==="user"?"👤":"🧠"}</div>
                 <div style={{maxWidth:"80%",padding:"10px 14px",borderRadius:12,background:msg.role==="user"?T.tealBg:"#fff",border:"1px solid "+(msg.role==="user"?T.teal+"33":T.border),fontSize:".84rem",lineHeight:1.6}}>
                   <MarkdownView text={msg.content}/>
                 </div>
@@ -7522,13 +7635,13 @@ ${forDownload
                   <div style={{fontSize:".82rem",lineHeight:1.5}}>Ask about pricing, marketing, treatment planning, competition, or any business challenge.</div>
                 </div>}
                 {advisorMsgs.map((msg,i)=><div key={i} style={{display:"flex",gap:10,marginBottom:14,flexDirection:msg.role==="user"?"row-reverse":"row"}}>
-                  <div style={{width:34,height:34,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:".9rem",...(msg.role==="user"?{background:T.tealBg,color:T.teal}:{background:"linear-gradient(135deg,#0d6b6e,#0a5c5f)",color:"#fff"})}}>{msg.role==="user"?"👤":"🧠"}</div>
+                  <div style={{width:34,height:34,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:".9rem",...(msg.role==="user"?{background:T.tealBg,color:T.teal}:{background:"linear-gradient(135deg,#50051B,#370011)",color:"#fff"})}}>{msg.role==="user"?"👤":"🧠"}</div>
                   <div style={{maxWidth:"80%",padding:"12px 16px",borderRadius:msg.role==="user"?"14px 14px 4px 14px":"14px 14px 14px 4px",background:msg.role==="user"?T.tealBg:"#fff",border:"1px solid "+(msg.role==="user"?T.teal+"33":T.border),fontSize:".88rem",color:T.txt,lineHeight:1.6}}>
                     <MarkdownView text={msg.content} style={{fontSize:".88rem"}}/>
                   </div>
                 </div>)}
                 {advisorLoading&&<div style={{display:"flex",gap:10,marginBottom:14}}>
-                  <div style={{width:34,height:34,borderRadius:"50%",flexShrink:0,background:"#0d6b6e",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:".9rem"}}>🧠</div>
+                  <div style={{width:34,height:34,borderRadius:"50%",flexShrink:0,background:"#50051B",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:".9rem"}}>🧠</div>
                   <div style={{padding:"12px 16px",background:"#fff",border:"1px solid "+T.border,borderRadius:"14px 14px 14px 4px",fontSize:".88rem",color:T.mute}}>Thinking...</div>
                 </div>}
               </div>
@@ -7660,7 +7773,7 @@ ${forDownload
             </div>
 
             {/* Premium plans */}
-            <div style={{...T.card,background:"linear-gradient(135deg,#0d6b6e08,#c8a84e08)",border:"1.5px solid "+T.gold}}>
+            <div style={{...T.card,background:"linear-gradient(135deg,#50051B08,#C6A15B08)",border:"1.5px solid "+T.gold}}>
               <h4 style={{fontSize:".88rem",fontWeight:700,margin:0,marginBottom:4}}>💎 Advisor plans</h4>
               <p style={{fontSize:".68rem",color:T.mute,margin:"0 0 10px"}}>Get more from your AI advisor</p>
               {ADVISOR_PREMIUM_TIERS.map(tier=><div key={tier.id} style={{padding:10,background:tier.id==="free"?"transparent":"#fff",borderRadius:8,marginBottom:6,border:tier.id==="pro"?"1.5px solid "+T.teal:tier.id==="clinic"?"1.5px solid "+T.gold:"1px solid "+T.border}}>
@@ -7921,7 +8034,7 @@ ${forDownload
       {/* QUIZ */}
       {pg==="quiz"&&<div>
         {/* Prominent archive callout — old questions available for study/practice */}
-        <div onClick={()=>{setShowQuizArchive(true);setArchiveMonth(ds(getIST()).slice(0,7));}} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 16px",marginBottom:14,borderRadius:12,background:"linear-gradient(135deg,"+T.gold+","+T.goldD+")",cursor:"pointer",boxShadow:"0 2px 8px rgba(200,168,78,0.35)",transition:"transform .15s"}} onMouseEnter={e=>e.currentTarget.style.transform="translateY(-1px)"} onMouseLeave={e=>e.currentTarget.style.transform=""}>
+        <div onClick={()=>{setShowQuizArchive(true);setArchiveMonth(ds(getIST()).slice(0,7));}} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 16px",marginBottom:14,borderRadius:12,background:"linear-gradient(135deg,"+T.gold+","+T.goldD+")",cursor:"pointer",boxShadow:"0 2px 8px rgba(198,161,91,0.35)",transition:"transform .15s"}} onMouseEnter={e=>e.currentTarget.style.transform="translateY(-1px)"} onMouseLeave={e=>e.currentTarget.style.transform=""}>
           <div style={{fontSize:"1.5rem"}}>📚</div>
           <div style={{flex:1,minWidth:0}}>
             <div style={{fontSize:".92rem",fontWeight:700,color:"#fff"}}>Looking for more questions to study or practice?</div>
@@ -8492,7 +8605,7 @@ ${forDownload
           {/* Grid */}
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:14}}>
             {filtered.map(v=>{const thumb=getVideoThumbnail(v.embedUrl);return(<div key={v.id} onClick={()=>{setSelV(v);bumpView("videos",v.id,v,setVideos)}} style={{...T.card,cursor:"pointer",marginBottom:0,padding:0,overflow:"hidden"}}>
-              <div style={{height:160,position:"relative",background:thumb?"#000":"linear-gradient(135deg,#e1f5ee,#d0ede5)",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
+              <div style={{height:160,position:"relative",background:thumb?"#000":"linear-gradient(135deg,#F6EBEE,#d0ede5)",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
                 {thumb?<img src={thumb} alt={v.title||v.t} style={{width:"100%",height:"100%",objectFit:"cover"}} onError={(e)=>{e.target.style.display="none"}}/>:<span style={{fontSize:"2.5rem"}}>{v.icon||"🎥"}</span>}
                 {thumb&&<div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(0,0,0,0.15)",transition:"background 0.2s"}}>
                   <div style={{width:54,height:54,borderRadius:"50%",background:"rgba(0,0,0,0.78)",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 12px rgba(0,0,0,0.35)"}}>
@@ -8520,9 +8633,9 @@ ${forDownload
           const canPlay=videoSrc&&(selV.free||isPd);
           if(canPlay&&isDirect)return(<div style={{position:"relative",paddingBottom:"56.25%",height:0,borderRadius:12,overflow:"hidden",marginBottom:16,background:"#000"}}><video src={videoSrc} controls style={{position:"absolute",top:0,left:0,width:"100%",height:"100%"}}/></div>);
           if(canPlay)return(<div style={{position:"relative",paddingBottom:"56.25%",height:0,borderRadius:12,overflow:"hidden",marginBottom:16}}><iframe src={videoSrc} style={{position:"absolute",top:0,left:0,width:"100%",height:"100%",border:0}} allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"/></div>);
-          if(!videoSrc)return(<div style={{height:200,borderRadius:12,background:"linear-gradient(135deg,#e1f5ee,#c8ebe0)",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:16}}><p style={{color:T.teal}}>▶️ No video URL set</p></div>);
+          if(!videoSrc)return(<div style={{height:200,borderRadius:12,background:"linear-gradient(135deg,#F6EBEE,#c8ebe0)",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:16}}><p style={{color:T.teal}}>▶️ No video URL set</p></div>);
           // Premium gate
-          return(<div style={{height:200,borderRadius:12,background:"linear-gradient(135deg,#e1f5ee,#c8ebe0)",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:16}}><div style={{textAlign:"center"}}><p style={{color:T.teal,fontWeight:600}}>🔒 Premium</p><button style={{...T.btnGold,marginTop:8}}>₹999/mo</button></div></div>);
+          return(<div style={{height:200,borderRadius:12,background:"linear-gradient(135deg,#F6EBEE,#c8ebe0)",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:16}}><div style={{textAlign:"center"}}><p style={{color:T.teal,fontWeight:600}}>🔒 Premium</p><button style={{...T.btnGold,marginTop:8}}>₹999/mo</button></div></div>);
         })()}
           <h3 style={{fontWeight:700,fontSize:"1.2rem"}}>{selV.title||selV.t}</h3><p style={{color:T.mute,fontSize:".82rem",marginTop:4}}>{selV.dur}</p><p style={{color:T.txt2,marginTop:12,lineHeight:1.8}}>{selV.desc}</p>
           <div style={{display:"flex",alignItems:"center",gap:12,marginTop:16,paddingTop:14,borderTop:"1px solid "+T.border,flexWrap:"wrap"}}>
@@ -9073,7 +9186,7 @@ ${forDownload
                 <div style={{position:"relative",width:90,height:90,flexShrink:0}}>
                   <svg viewBox="0 0 36 36" style={{width:90,height:90,transform:"rotate(-90deg)"}}>
                     <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e8e8e8" strokeWidth="3"/>
-                    <circle cx="18" cy="18" r="15.5" fill="none" stroke={spotsLeft===0?"#c0392b":spotsLeft<=5?"#c8a84e":"#0d6b6e"} strokeWidth="3" strokeDasharray={`${pctFull*0.974} 100`} strokeLinecap="round" style={{transition:"stroke-dasharray 1s ease"}}/>
+                    <circle cx="18" cy="18" r="15.5" fill="none" stroke={spotsLeft===0?"#c0392b":spotsLeft<=5?"#C6A15B":"#50051B"} strokeWidth="3" strokeDasharray={`${pctFull*0.974} 100`} strokeLinecap="round" style={{transition:"stroke-dasharray 1s ease"}}/>
                   </svg>
                   <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
                     <div style={{fontSize:"1.1rem",fontWeight:700,color:spotsLeft===0?T.err:spotsLeft<=5?T.goldD:T.teal,lineHeight:1}}>{pctFull}%</div>
@@ -10102,7 +10215,7 @@ ${forDownload
                     const topProduct=uProducts.sort((a,b)=>(b.enquiries||0)-(a.enquiries||0))[0];
                     return(<>
                       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:8,marginBottom:12}}>
-                        {[[uProducts.length,u.accountType==="institute"?"Courses":"Products","#0d6b6e"],[openEnq.length,"Open enquiries",T.err],[uEnquiries.length,"Total enquiries","#555"],[uFollowers,"Followers","#c8a84e"],[uWallCount,"Wall posts","#888"],[uRewards,"Active rewards","#1a7d42"]].map(([v,l,c])=><div key={l} style={{textAlign:"center",padding:10,background:T.bg,borderRadius:8}}>
+                        {[[uProducts.length,u.accountType==="institute"?"Courses":"Products","#50051B"],[openEnq.length,"Open enquiries",T.err],[uEnquiries.length,"Total enquiries","#555"],[uFollowers,"Followers","#C6A15B"],[uWallCount,"Wall posts","#888"],[uRewards,"Active rewards","#1a7d42"]].map(([v,l,c])=><div key={l} style={{textAlign:"center",padding:10,background:T.bg,borderRadius:8}}>
                           <div style={{fontSize:"1.15rem",fontWeight:700,color:c}}>{v}</div>
                           <div style={{fontSize:".58rem",color:T.mute,textTransform:"uppercase"}}>{l}</div>
                         </div>)}
@@ -10324,7 +10437,7 @@ ${forDownload
                 <p style={{fontSize:".82rem",color:T.mute,fontStyle:"italic"}}>No logged history yet (points earned before logging started won't appear, but the total above is accurate).</p>
               :<div style={{display:"flex",flexDirection:"column",gap:6}}>
                 {profileLedger.slice(0,20).map(e=>{
-                  const meta={quiz_correct:{icon:"🧠",color:T.teal},forum_comment:{icon:"💬",color:"#7a3e9a"},case_post:{icon:"🔬",color:T.gold},share_unique:{icon:"🔗",color:"#0d6b6e"},legacy_backfill:{icon:"📅",color:T.mute}}[e.action]||{icon:"⭐",color:T.mute};
+                  const meta={quiz_correct:{icon:"🧠",color:T.teal},forum_comment:{icon:"💬",color:"#7a3e9a"},case_post:{icon:"🔬",color:T.gold},share_unique:{icon:"🔗",color:"#50051B"},legacy_backfill:{icon:"📅",color:T.mute}}[e.action]||{icon:"⭐",color:T.mute};
                   const label=e.label||e.action;
                   return(<div key={e.id} style={{display:"flex",alignItems:"center",gap:10,padding:"7px 10px",background:T.bg,borderRadius:8}}>
                     <div style={{fontSize:"1rem",width:24,textAlign:"center"}}>{meta.icon}</div>
@@ -10451,7 +10564,7 @@ ${forDownload
                         // Log revenue
                         await fbAdd("revenue",{uid:u.id,userName:u.name||"",userEmail:u.email||"",plan:planId,cycle:cycleId,amount,startDate,endDate,grantedBy:au.email,createdAt:Date.now(),type:"subscription",status:"paid"});
                         sh(`✅ ${plan.label} activated for ${u.name} (₹${amount})`);loadData();
-                      }} style={{...T.btn,flex:1,fontSize:".78rem",background:"linear-gradient(135deg,#c8a84e,#a88832)",border:"none"}}>💎 Activate</button>
+                      }} style={{...T.btn,flex:1,fontSize:".78rem",background:"linear-gradient(135deg,#C6A15B,#a88832)",border:"none"}}>💎 Activate</button>
                       {isActive&&<button onClick={async()=>{
                         if(!window.confirm("Cancel "+u.name+"'s subscription? They'll keep access until "+new Date(sub.endDate).toLocaleDateString("en-IN")))return;
                         await fbSet("users",u.id,{subscription:{...sub,status:"cancelled"}});
@@ -10721,7 +10834,7 @@ ${forDownload
             quiz_correct:{icon:"🧠",color:T.teal},
             forum_comment:{icon:"💬",color:"#7a3e9a"},
             case_post:{icon:"🔬",color:T.gold},
-            share_unique:{icon:"🔗",color:"#0d6b6e"},
+            share_unique:{icon:"🔗",color:"#50051B"},
             article_publish:{icon:"📰",color:T.gold},
             profile_complete:{icon:"✅",color:T.ok},
           };
@@ -12820,7 +12933,7 @@ ${forDownload
 
             return(<>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10,marginBottom:14}}>
-                {[["₹"+(totalRevenue/1000).toFixed(1)+"K","Total revenue","#1a7d42"],["₹"+(monthRevenue/1000).toFixed(1)+"K","This month","#0d6b6e"],["₹"+mrr,"Est. MRR","#c8a84e"],[activeSubs.length,"Active subs","#555"],[allPaid.length,"Transactions","#888"]].map(([v,l,c])=><div key={l} style={{...T.card,textAlign:"center",padding:14,marginBottom:0}}>
+                {[["₹"+(totalRevenue/1000).toFixed(1)+"K","Total revenue","#1a7d42"],["₹"+(monthRevenue/1000).toFixed(1)+"K","This month","#50051B"],["₹"+mrr,"Est. MRR","#C6A15B"],[activeSubs.length,"Active subs","#555"],[allPaid.length,"Transactions","#888"]].map(([v,l,c])=><div key={l} style={{...T.card,textAlign:"center",padding:14,marginBottom:0}}>
                   <div style={{fontSize:"1.3rem",fontWeight:700,color:c}}>{v}</div>
                   <div style={{fontSize:".62rem",color:T.mute,textTransform:"uppercase",letterSpacing:.5}}>{l}</div>
                 </div>)}
@@ -13791,7 +13904,7 @@ ${forDownload
             </div>
 
             {/* ═══ AI ADVISOR BETA ═══ */}
-            <div style={{...T.card,marginBottom:14,borderLeft:"3px solid #0d6b6e"}}>
+            <div style={{...T.card,marginBottom:14,borderLeft:"3px solid #50051B"}}>
               <h4 style={{fontSize:"1rem",fontWeight:700,marginBottom:6}}>🧠 AI Advisor Beta</h4>
               <p style={{fontSize:".78rem",color:T.txt2,margin:"0 0 12px"}}>Control access to the AI Clinic Growth Advisor.</p>
               {(()=>{
@@ -14074,7 +14187,7 @@ ${forDownload
                         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
                           <div style={{fontSize:".78rem",fontWeight:700}}>{m.subject}</div>
                           <div style={{display:"flex",gap:6,alignItems:"center"}}>
-                            {(m.type==="advisor_unlock"||m.type==="advisor_unlock_bundle")&&<span style={{fontSize:".58rem",fontWeight:700,padding:"2px 6px",borderRadius:4,background:"linear-gradient(135deg,#c8a84e,#a88832)",color:"#fff"}}>💎</span>}
+                            {(m.type==="advisor_unlock"||m.type==="advisor_unlock_bundle")&&<span style={{fontSize:".58rem",fontWeight:700,padding:"2px 6px",borderRadius:4,background:"linear-gradient(135deg,#C6A15B,#a88832)",color:"#fff"}}>💎</span>}
                             <span style={{fontSize:".6rem",fontWeight:600,color:m.status==="replied"?"#1a7d42":"#856404"}}>{m.status==="replied"?"✓ Replied":"⏳ Open"}</span>
                           </div>
                         </div>
@@ -14093,7 +14206,7 @@ ${forDownload
                               await fbSet("users",m.uid,{premiumFeatures:[...(targetUser?.premiumFeatures||[]),"advisor_marketing"],premiumGrantedAt:Date.now(),premiumGrantedBy:au.email});
                               await fbSet("adminMessages",m.id,{status:"replied",adminReply:"✅ Premium activated!",repliedAt:Date.now()});
                               sh("✅ Granted");loadData();
-                            }} style={{...T.btn,...T.btnSm,fontSize:".68rem",background:"linear-gradient(135deg,#c8a84e,#a88832)",border:"none"}}>✓ Grant</button>
+                            }} style={{...T.btn,...T.btnSm,fontSize:".68rem",background:"linear-gradient(135deg,#C6A15B,#a88832)",border:"none"}}>✓ Grant</button>
                             <button onClick={async()=>{await fbSet("adminMessages",m.id,{status:"replied",adminReply:"Payment pending",repliedAt:Date.now()});sh("Marked pending");loadData();}} style={{...T.btnO,...T.btnSm,fontSize:".68rem",color:T.mute}}>Pending</button>
                           </div>;
                         })()}
@@ -14147,7 +14260,7 @@ ${forDownload
             return(<>
               {/* Summary */}
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8,marginBottom:14}}>
-                {[["Active subs",activeSubs.length,T.teal],["Premium users",premUsers.length,"#c8a84e"],["Pending",pendingReqs.length,T.err],["Total uses",totalUses,"#555"]].map(([l,v,c])=><div key={l} style={{...T.card,textAlign:"center",padding:12,marginBottom:0}}>
+                {[["Active subs",activeSubs.length,T.teal],["Premium users",premUsers.length,"#C6A15B"],["Pending",pendingReqs.length,T.err],["Total uses",totalUses,"#555"]].map(([l,v,c])=><div key={l} style={{...T.card,textAlign:"center",padding:12,marginBottom:0}}>
                   <div style={{fontSize:"1.3rem",fontWeight:700,color:c}}>{v}</div>
                   <div style={{fontSize:".6rem",color:T.mute,textTransform:"uppercase"}}>{l}</div>
                 </div>)}
@@ -14157,14 +14270,14 @@ ${forDownload
               {activeSubs.length>0&&<div style={{...T.card,marginBottom:14}}>
                 <div style={{fontSize:".88rem",fontWeight:700,marginBottom:8}}>✅ Active subscribers</div>
                 {activeSubs.map(u=>{const sub=u.subscription;const plan=SUB_PLANS.find(p=>p.id===sub?.plan);const daysLeft=Math.ceil(((sub?.endDate||0)-now)/86400000);
-                  return<div key={u.id} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",background:T.bg,borderRadius:8,marginBottom:4,borderLeft:"3px solid "+(daysLeft<=7?T.err:daysLeft<=30?"#c8a84e":"#1a7d42")}}>
+                  return<div key={u.id} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",background:T.bg,borderRadius:8,marginBottom:4,borderLeft:"3px solid "+(daysLeft<=7?T.err:daysLeft<=30?"#C6A15B":"#1a7d42")}}>
                     {u.photo?<img src={u.photo} style={{width:32,height:32,borderRadius:"50%",objectFit:"cover"}}/>:<div style={{...T.av(32,T.tealBg,T.teal),fontSize:".65rem"}}>{(u.name||"?").slice(0,2).toUpperCase()}</div>}
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontSize:".82rem",fontWeight:600,cursor:"pointer"}} onClick={()=>viewProfile(u.id)}>{u.name}</div>
                       <div style={{fontSize:".64rem",color:T.mute}}>{u.email}</div>
                     </div>
                     <span style={{fontSize:".74rem",fontWeight:700,color:T.teal,padding:"2px 8px",background:T.tealBg,borderRadius:6}}>{plan?.label}</span>
-                    <span style={{fontSize:".7rem",fontWeight:600,color:daysLeft<=7?T.err:daysLeft<=30?"#c8a84e":"#1a7d42"}}>{daysLeft}d left</span>
+                    <span style={{fontSize:".7rem",fontWeight:600,color:daysLeft<=7?T.err:daysLeft<=30?"#C6A15B":"#1a7d42"}}>{daysLeft}d left</span>
                   </div>;
                 })}
               </div>}
@@ -14211,7 +14324,7 @@ ${forDownload
                         {thread.messages.sort((a,b)=>tsToMillis(b.createdAt)-tsToMillis(a.createdAt)).map(m=>{
                           const targetUser=allUsers.find(u2=>u2.id===m.uid);
                           const alreadyGranted=targetUser&&Array.isArray(targetUser.premiumFeatures)&&targetUser.premiumFeatures.includes("advisor_marketing");
-                          return(<div key={m.id} style={{padding:"10px 12px",marginBottom:6,background:T.bg,borderRadius:8,borderLeft:"3px solid "+(m.status==="replied"?"#1a7d42":"#c8a84e")}}>
+                          return(<div key={m.id} style={{padding:"10px 12px",marginBottom:6,background:T.bg,borderRadius:8,borderLeft:"3px solid "+(m.status==="replied"?"#1a7d42":"#C6A15B")}}>
                             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
                               <span style={{fontSize:".78rem",fontWeight:700}}>{m.subject}</span>
                               <span style={{fontSize:".6rem",fontWeight:600,color:m.status==="replied"?"#1a7d42":"#856404"}}>{m.status==="replied"?"✓ Done":"⏳ Pending"}</span>
@@ -14226,7 +14339,7 @@ ${forDownload
                                 await fbSet("users",m.uid,{premiumFeatures:[...(targetUser?.premiumFeatures||[]),"advisor_marketing"],premiumGrantedAt:Date.now(),premiumGrantedBy:au.email});
                                 await fbSet("adminMessages",m.id,{status:"replied",adminReply:"✅ Premium activated!",repliedAt:Date.now()});
                                 sh("✅ Granted");loadData();
-                              }} style={{...T.btn,...T.btnSm,fontSize:".68rem",background:"linear-gradient(135deg,#c8a84e,#a88832)",border:"none"}}>✓ Grant</button>
+                              }} style={{...T.btn,...T.btnSm,fontSize:".68rem",background:"linear-gradient(135deg,#C6A15B,#a88832)",border:"none"}}>✓ Grant</button>
                               <button onClick={async()=>{await fbSet("adminMessages",m.id,{status:"replied",adminReply:"Payment pending",repliedAt:Date.now()});sh("Marked");loadData();}} style={{...T.btnO,...T.btnSm,fontSize:".68rem",color:T.mute}}>Pending</button>
                             </div>}
                           </div>);
@@ -15196,7 +15309,7 @@ ${forDownload
       </div>}
 
       </div>
-      {toast&&<div style={{position:"fixed",bottom:22,left:"50%",transform:"translateX(-50%)",padding:"11px 28px",background:T.teal,color:"#fff",borderRadius:12,fontSize:".9rem",zIndex:1000,boxShadow:"0 4px 20px rgba(13,107,110,.25)"}}>{toast}</div>}
+      {toast&&<div style={{position:"fixed",bottom:22,left:"50%",transform:"translateX(-50%)",padding:"11px 28px",background:T.teal,color:"#fff",borderRadius:12,fontSize:".9rem",zIndex:1000,boxShadow:"0 4px 20px rgba(80,5,27,.25)"}}>{toast}</div>}
       {igPost&&<IGPostGenerator item={igPost.item} type={igPost.type} onClose={()=>setIgPost(null)} onQuizImageCached={async(quizId,b64)=>{
         try{
           // Convert base64 to Blob, upload to Storage, save URL on quiz doc.
