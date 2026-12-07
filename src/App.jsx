@@ -2458,6 +2458,43 @@ const IGPostGenerator = ({ item, type, onClose, onQuizImageCached }) => {
   );
 };
 
+
+// ═══ SIDEBAR ICONS (Lucide-style line icons, 24px grid) ═══
+const SK_ICONS={
+  home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  graduation:'<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+  quiz:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  book:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  library:'<path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/>',
+  file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+  video:'<path d="m22 8-6 4 6 4z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  message:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  school:'<path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2"/><path d="M18 5v17M6 5v17"/><circle cx="12" cy="9" r="2"/>',
+  sparkles:'<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/>',
+  clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
+  store:'<path d="m2 7 4.4-4.4A2 2 0 0 1 7.8 2h8.4a2 2 0 0 1 1.4.6L22 7"/><path d="M4 22V9M20 22V9"/><path d="M2 7h20v3a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M9 22v-6h6v6"/>',
+  clinic:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8M8 12h8"/>',
+  user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
+  team:'<path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/>',
+  trophy:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0z"/>',
+  gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
+  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  menu:'<path d="M3 12h18M3 6h18M3 18h18"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  chevron:'<path d="m6 9 6 6 6-6"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+};
+const SkIc=({n,s=18})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{__html:SK_ICONS[n]||""}}/>;
+
 export default function App(){
   const[au,setAu]=useState(null);const[prof,setProf]=useState(null);const[scr,setScr]=useState("loading");const[pg,setPg]=useState("home");
   const[publicQuiz,setPublicQuiz]=useState(null);
@@ -2734,6 +2771,14 @@ export default function App(){
   const[notifs,setNotifs]=useState([]);
   const[notifsOpen,setNotifsOpen]=useState(false);
   const[moreOpen,setMoreOpen]=useState(false); // overflow nav dropdown
+  // ═══ SIDEBAR / TOP-BAR STATE ═══
+  const[sbCollapsed,setSbCollapsed]=useState(()=>{try{return localStorage.getItem("sk_sb_collapsed")==="1"}catch(e){return false}});
+  const[sbMobile,setSbMobile]=useState(false);
+  const[sbOpen,setSbOpen]=useState({});
+  const[profMenuOpen,setProfMenuOpen]=useState(false);
+  const[gq,setGq]=useState("");
+  const[gqOpen,setGqOpen]=useState(false);
+  useEffect(()=>{const h=e=>{if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==="k"){e.preventDefault();const el=document.getElementById("sk-gsearch");if(el){el.focus();setGqOpen(true)}}else if(e.key==="Escape"){setGqOpen(false);setProfMenuOpen(false);setSbMobile(false)}};window.addEventListener("keydown",h);return()=>window.removeEventListener("keydown",h)},[]);
   const[mentionMatches,setMentionMatches]=useState([]);
   const[announceTitle,setAnnounceTitle]=useState("");
   const[newsTitle,setNewsTitle]=useState("");
@@ -5589,8 +5634,73 @@ ${forDownload
   // Check if current page is in overflow (so More button highlights)
   const overflowActive=overflowNavs.some(n=>n.id===pg);
 
+  // ═══ NEW LEFT-SIDEBAR NAVIGATION MODEL ═══
+  // Every item maps to an existing page (go/setPg). Nothing is removed — the old
+  // primaryNavs / overflowNavs lists above are left untouched.
+  const skShowConsent=(()=>{const aType=prof?.accountType||"";return isAdm||aType==="doctor"||aType===""||aType===undefined})();
+  const skDoSignOut=()=>{if(window.confirm("Sign out of SKINARIO?")){import("firebase/auth").then(m=>m.getAuth().signOut()).catch(()=>{});setScr("login");setProf(null);}};
+  const skToggleSb=()=>{if(typeof window!=="undefined"&&window.innerWidth<=900){setSbMobile(o=>!o);return}setSbCollapsed(c=>{const n=!c;try{localStorage.setItem("sk_sb_collapsed",n?"1":"0")}catch(e){}return n})};
+  const skGoVendors=()=>{setDirTab("vendors");setVendorFilter("all");go("vendors")};
+  const skGoInstitutes=()=>{setDirTab("institutes");setVendorFilter("all");go("vendors")};
+  const skInst=pg==="vendors"&&dirTab==="institutes";
+  const sbGroups=[
+    {k:"home",l:"Home",ic:"home",items:[{l:"Dashboard",on:()=>go("home"),active:pg==="home"}]},
+    {k:"learn",l:"Quiz & Learning",ic:"graduation",items:[
+      {l:"Today's Quiz",ic:"quiz",on:()=>go("quiz"),active:pg==="quiz"},
+      {l:"Study & Test",ic:"target",beta:true,on:()=>go("study"),active:pg==="study"},
+    ]},
+    {k:"know",l:"Knowledge Hub",ic:"book",items:[
+      {l:"Library",ic:"library",on:()=>go("library"),active:pg==="library"},
+      {l:"Articles",ic:"file",on:()=>go("articles"),active:pg==="articles"},
+      {l:"Videos",ic:"video",on:()=>go("videos"),active:pg==="videos"},
+    ]},
+    {k:"comm",l:"Community",ic:"users",items:[
+      {l:"Forum",ic:"message",on:()=>go("forum"),active:pg==="forum"},
+      {l:"Aesthetic Diaries",ic:"book",on:()=>go("cases"),active:pg==="cases"},
+    ]},
+    {k:"ev",l:"Events & CME",ic:"calendar",items:[
+      {l:"Events",ic:"calendar",on:()=>go("events"),active:pg==="events"},
+      {l:"Institutes",ic:"school",on:skGoInstitutes,active:skInst},
+    ]},
+    {k:"ai",l:"AI Tools",ic:"sparkles",beta:true,items:[
+      {l:"AI Advisor",ic:"sparkles",beta:true,on:()=>go("advisor"),active:pg==="advisor"},
+      ...(skShowConsent?[{l:"Generate Consent",ic:"clipboard",on:()=>go("consent"),active:pg==="consent"}]:[]),
+    ]},
+    {k:"ven",l:"Vendors & Products",ic:"store",items:[{l:"Vendors",on:skGoVendors,active:pg==="vendors"&&!skInst}]},
+    {k:"clinic",l:"SKINARIO Clinic",ic:"clinic",items:[{l:"SKINARIO Clinic",ext:"https://www.skinario.clinic"}]},
+    {divider:true},
+    {section:"My Workspace"},
+    {k:"w-me",l:isBizAccount?"My Page":"My Profile",ic:isBizAccount?"building":"user",items:[{l:"Profile",on:()=>go("me"),active:pg==="me"}]},
+    ...(hasAnyTeam?[{k:"w-team",l:"My Team",ic:"team",items:[{l:"My Team",on:()=>go("team"),active:pg==="team"}]}]:[]),
+    {k:"w-rank",l:"Rank & Rewards",ic:"trophy",items:[{l:"Rank",on:()=>go("rank"),active:pg==="rank"}]},
+    {k:"w-rew",l:"Redeem Rewards",ic:"gift",items:[{l:"Rewards",on:()=>go("rewards"),active:pg==="rewards"}]},
+    {k:"w-sub",l:"Submit Content",ic:"upload",items:[{l:"Submit",on:()=>go("submit"),active:pg==="submit"}]},
+    {divider:true},
+    {section:"Settings"},
+    {k:"s-set",l:"Settings",ic:"settings",items:[{l:"Settings",on:()=>go("me"),active:false}]},
+    ...(isAdm?[{k:"s-adm",l:"Admin",ic:"shield",items:[{l:"Admin",on:()=>go("admin"),active:pg==="admin"}]}]:[]),
+    {k:"s-out",l:"Sign out",ic:"logout",items:[{l:"Sign out",on:skDoSignOut}]},
+  ];
+  // Global search across content already loaded in memory (no new queries).
+  const skQ=gq.trim().toLowerCase();
+  const skHits=skQ.length<2?[]:(()=>{
+    const ttl=x=>String(x?.title||x?.question||x?.text||x?.name||"");
+    const pick=(arr,type,label)=>(arr||[]).filter(x=>ttl(x).toLowerCase().includes(skQ)).slice(0,4).map(x=>({type,label,item:x,title:ttl(x)}));
+    return[...pick(articles,"article","Article"),...pick(forumPosts,"forum","Forum"),...pick(cases,"case","Diary"),...pick(videos,"video","Video"),...pick(events,"event","Event")];
+  })();
+  const skOpenHit=(h)=>{
+    setGq("");setGqOpen(false);setSbMobile(false);
+    setSelA(null);setSelV(null);setSelAd(null);setSelE(null);setSelU(null);setSelFP(null);setSelCs(null);setEdForm(null);
+    if(h.type==="article"){setPg("articles");setSelA(h.item)}
+    else if(h.type==="forum"){setPg("forum");setSelFP(h.item)}
+    else if(h.type==="case"){setPg("cases");setSelCs(h.item)}
+    else if(h.type==="video"){setPg("videos");setSelV(h.item)}
+    else if(h.type==="event"){setPg("events");setSelE(h.item)}
+    window.scrollTo&&window.scrollTo({top:0});
+  };
+
   return(
-    <div style={{minHeight:"100vh",background:T.bg,fontFamily:"system-ui",color:T.txt}}>
+    <div className={"sk-root"+(sbCollapsed?" sb-c":"")} style={{minHeight:"100vh",background:T.bg,fontFamily:"system-ui",color:T.txt}}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
         .nav-more-row:hover{background:#f5fafa}
@@ -5613,62 +5723,141 @@ ${forDownload
           .me-grid img, .home-grid img { max-width: 100%; height: auto; }
           .me-grid, .home-grid { word-wrap: break-word; overflow-wrap: anywhere; }
         }
+
+        /* ═══ SKINARIO SIDEBAR LAYOUT ═══ */
+        .sk-root{padding-left:250px;transition:padding-left .22s ease}
+        .sk-root.sb-c{padding-left:72px}
+        .sk-side{position:fixed;top:0;left:0;bottom:0;width:250px;z-index:300;display:flex;flex-direction:column;background:linear-gradient(180deg,#50051B 0%,#370011 100%);color:#fff;transition:width .22s ease,transform .22s ease;box-shadow:2px 0 18px rgba(55,0,17,.18)}
+        .sk-root.sb-c .sk-side{width:72px}
+        .sk-brand{padding:18px 16px 14px;cursor:pointer;text-align:center;border-bottom:1px solid rgba(232,213,166,.14)}
+        .sk-logochip{background:#F7F1E3;border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:center;height:54px;overflow:hidden}
+        .sk-logochip img{height:34px;width:auto;max-width:100%;object-fit:contain}
+        .sk-tag{font-size:.64rem;letter-spacing:.4px;color:#E8D5A6;opacity:.9;margin-top:9px;line-height:1.35}
+        .sk-root.sb-c .sk-tag{display:none}
+        .sk-root.sb-c .sk-brand{padding:14px 8px 12px}
+        .sk-root.sb-c .sk-logochip{padding:6px;height:46px}
+        .sk-emblem{display:none;font-family:Georgia,serif;font-size:1.6rem;font-weight:700;color:#50051B;line-height:1}
+        .sk-root.sb-c .sk-logochip img{display:none}
+        .sk-root.sb-c .sk-emblem{display:block}
+        .sk-nav{flex:1;overflow-y:auto;padding:10px 10px 16px;scrollbar-width:thin;scrollbar-color:rgba(232,213,166,.3) transparent}
+        .sk-item{display:flex;align-items:center;gap:12px;width:100%;border:none;background:transparent;color:rgba(255,255,255,.88);text-decoration:none;padding:10px 12px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:.86rem;font-weight:500;text-align:left;margin-bottom:2px;transition:background .15s,color .15s;border-left:3px solid transparent}
+        .sk-item:hover{background:rgba(232,213,166,.10);color:#fff}
+        .sk-item.on{background:linear-gradient(90deg,#C6A15B,#d9bb7c);color:#370011;font-weight:700;border-left-color:#E8D5A6;box-shadow:0 2px 10px rgba(198,161,91,.35)}
+        .sk-item.on-g{color:#E8D5A6}
+        .sk-ic{display:inline-flex;width:22px;justify-content:center;flex-shrink:0}
+        .sk-lb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .sk-chev{display:inline-flex;transition:transform .18s;opacity:.7}
+        .sk-chev.open{transform:rotate(180deg)}
+        .sk-sub{margin:0 0 6px 20px;padding-left:10px;border-left:1px solid rgba(232,213,166,.2)}
+        .sk-sub .sk-item{font-size:.82rem;padding:8px 10px;font-weight:400}
+        .sk-sub .sk-item.on{font-weight:700}
+        .sk-beta{font-size:.52rem;font-weight:700;letter-spacing:.6px;background:#C6A15B;color:#370011;padding:2px 6px;border-radius:5px}
+        .sk-item.on .sk-beta{background:#370011;color:#E8D5A6}
+        .sk-sec{font-size:.62rem;letter-spacing:1.4px;text-transform:uppercase;color:#E8D5A6;opacity:.7;padding:10px 14px 6px}
+        .sk-div{height:1px;background:rgba(232,213,166,.16);margin:10px 6px}
+        .sk-root.sb-c .sk-lb,.sk-root.sb-c .sk-chev,.sk-root.sb-c .sk-beta,.sk-root.sb-c .sk-sec,.sk-root.sb-c .sk-sub{display:none}
+        .sk-root.sb-c .sk-item{justify-content:center;padding:11px 0;gap:0;border-left-color:transparent}
+        .sk-scrim{display:none}
+        .sk-top{position:sticky;top:0;z-index:200;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid #E8E5E1;padding:9px 22px;display:flex;align-items:center;gap:14px}
+        .sk-iconbtn{background:none;border:none;cursor:pointer;color:#370011;width:38px;height:38px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;position:relative}
+        .sk-iconbtn:hover{background:#F4ECEE}
+        .sk-search{flex:1 1 auto;min-width:0;max-width:560px;position:relative}
+        .sk-search input{width:100%;box-sizing:border-box;padding:10px 70px 10px 40px;border-radius:12px;border:1px solid #E8E5E1;background:#F7F7F5;font-size:.86rem;font-family:inherit;color:#202124;outline:none}
+        .sk-search input:focus{border-color:#C6A15B;background:#fff;box-shadow:0 0 0 3px rgba(198,161,91,.18)}
+        .sk-search .s-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#777;display:flex}
+        .sk-kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.66rem;color:#777;border:1px solid #E8E5E1;border-radius:5px;padding:1px 6px;background:#fff}
+        .sk-results{position:absolute;top:calc(100% + 8px);left:0;right:0;background:#fff;border:1px solid #E8E5E1;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.16);max-height:380px;overflow-y:auto;z-index:600}
+        .sk-hit{display:flex;gap:10px;align-items:center;padding:10px 14px;cursor:pointer;border-bottom:1px solid #F1EEEA;font-size:.84rem;color:#202124}
+        .sk-hit:hover{background:#FAF5F6}
+        .sk-hit b{font-size:.62rem;letter-spacing:.8px;text-transform:uppercase;color:#50051B;background:#F4E9D0;border-radius:5px;padding:2px 7px;flex-shrink:0}
+        .sk-clinic{display:inline-flex;align-items:center;gap:7px;border:1px solid #C6A15B;color:#50051B;background:#FBF6EA;border-radius:10px;padding:8px 13px;font-size:.78rem;font-weight:600;text-decoration:none;white-space:nowrap}
+        .sk-clinic:hover{background:#F4E9D0}
+        .sk-user{display:flex;align-items:center;gap:9px;background:none;border:none;cursor:pointer;padding:4px 8px 4px 4px;border-radius:12px;font-family:inherit;color:#202124}
+        .sk-user:hover{background:#F4ECEE}
+        .sk-menu{position:absolute;top:calc(100% + 8px);right:0;min-width:210px;background:#fff;border:1px solid #E8E5E1;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.16);padding:6px;z-index:600}
+        .sk-menu button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:.84rem;color:#202124}
+        .sk-menu button:hover{background:#FAF5F6}
+        @media (max-width: 900px){
+          .sk-root,.sk-root.sb-c{padding-left:0}
+          .sk-side,.sk-root.sb-c .sk-side{width:272px;transform:translateX(-100%)}
+          .sk-side.open{transform:translateX(0)}
+          .sk-root.sb-c .sk-lb,.sk-root.sb-c .sk-chev,.sk-root.sb-c .sk-beta,.sk-root.sb-c .sk-sec,.sk-root.sb-c .sk-sub,.sk-root.sb-c .sk-tag{display:revert}
+          .sk-root.sb-c .sk-item{justify-content:flex-start;padding:10px 12px;gap:12px}
+          .sk-root.sb-c .sk-logochip{height:54px;padding:8px 10px}
+          .sk-root.sb-c .sk-logochip img{display:block;height:34px;width:auto}
+          .sk-root.sb-c .sk-emblem{display:none}
+          .sk-scrim.on{display:block;position:fixed;inset:0;background:rgba(20,0,8,.5);z-index:290}
+          .sk-top{padding:8px 12px;gap:8px}
+          .sk-clinic span.t{display:none}
+          .sk-uname{display:none}
+          .sk-kbd{display:none}
+        }
       `}</style>
-      <div style={{position:"sticky",top:0,zIndex:100,background:"#ffffffee",backdropFilter:"blur(16px)",borderBottom:"1px solid "+T.border,padding:"6px 24px"}}>
-        <div style={{maxWidth:W,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-          {/* Logo + wordmark */}
-          <div style={{display:"flex",alignItems:"center",gap:10,cursor:"pointer"}} onClick={()=>go("home")}>
-            <Logo size={36}/><div style={{fontSize:"1.15rem",fontWeight:300,color:T.txt,letterSpacing:4,fontFamily:"Georgia,serif"}}>SKINARIO</div>
-          </div>
 
-          {/* Primary nav + overflow + notifications + avatar */}
-          <div style={{display:"flex",alignItems:"center",gap:1}}>
-            {/* Primary nav buttons — always visible */}
-            {primaryNavs.map(n=><button key={n.id} onClick={()=>go(n.id)} style={{background:pg===n.id?T.tealBg:"none",border:"none",color:pg===n.id?T.teal:T.mute,padding:"5px 9px",borderRadius:9,cursor:"pointer",fontSize:".6rem",fontFamily:"inherit",fontWeight:pg===n.id?600:400,display:"flex",flexDirection:"column",alignItems:"center",gap:1,minWidth:40}}>
-              <span style={{fontSize:".85rem"}}>{n.ic}</span>{n.l}
-            </button>)}
-
-            {/* ⋯ More — overflow nav dropdown */}
-            <div style={{position:"relative"}}>
-              <button data-more-btn onClick={()=>{setMoreOpen(o=>!o);setNotifsOpen(false)}} style={{background:moreOpen||overflowActive?T.tealBg:"none",border:"none",color:moreOpen||overflowActive?T.teal:T.mute,padding:"5px 9px",borderRadius:9,cursor:"pointer",fontSize:".6rem",fontFamily:"inherit",fontWeight:moreOpen||overflowActive?600:400,display:"flex",flexDirection:"column",alignItems:"center",gap:1,minWidth:40}}>
-                <span style={{fontSize:".95rem",lineHeight:1,letterSpacing:.5}}>☰</span>More
+      {/* ═══ LEFT SIDEBAR ═══ */}
+      <div className={"sk-scrim"+(sbMobile?" on":"")} onClick={()=>setSbMobile(false)}/>
+      <aside className={"sk-side"+(sbMobile?" open":"")} aria-label="Main navigation">
+        <div className="sk-brand" onClick={()=>{go("home");setSbMobile(false)}} title="SKINARIO — Home">
+          <div className="sk-logochip"><img src={BRAND.logo} alt="SKINARIO"/><span className="sk-emblem">S</span></div>
+          <div className="sk-tag">The Professional Aesthetic Medicine Community</div>
+        </div>
+        <nav className="sk-nav">
+          {sbGroups.map((g,gi)=>{
+            if(g.divider)return<div key={"d"+gi} className="sk-div"/>;
+            if(g.section)return<div key={"s"+gi} className="sk-sec">{g.section}</div>;
+            const single=g.items.length===1;
+            const hasActive=g.items.some(i=>i.active);
+            const open=sbOpen[g.k]===true||hasActive;
+            if(single){
+              const i=g.items[0];
+              const inner=<><span className="sk-ic"><SkIc n={g.ic}/></span><span className="sk-lb">{g.l}</span></>;
+              return i.ext
+                ?<a key={g.k} href={i.ext} target="_blank" rel="noopener noreferrer" className="sk-item" title={sbCollapsed?g.l:undefined}>{inner}</a>
+                :<button key={g.k} className={"sk-item"+(i.active?" on":"")} title={sbCollapsed?g.l:undefined} onClick={()=>{i.on&&i.on();setSbMobile(false)}}>{inner}</button>;
+            }
+            return<div key={g.k}>
+              <button className={"sk-item"+(hasActive?" on-g":"")} title={sbCollapsed?g.l:undefined} onClick={()=>{
+                if(sbCollapsed&&!(typeof window!=="undefined"&&window.innerWidth<=900)){setSbCollapsed(false);try{localStorage.setItem("sk_sb_collapsed","0")}catch(e){}setSbOpen(o=>({...o,[g.k]:true}))}
+                else setSbOpen(o=>({...o,[g.k]:!open}));
+              }}>
+                <span className="sk-ic"><SkIc n={g.ic}/></span><span className="sk-lb">{g.l}</span>
+                {g.beta&&<span className="sk-beta">BETA</span>}
+                <span className={"sk-chev"+(open?" open":"")}><SkIc n="chevron" s={15}/></span>
               </button>
-              {moreOpen&&<div data-more-dropdown style={{position:"absolute",top:"calc(100% + 8px)",right:0,minWidth:160,background:"#fff",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,0.18)",border:"1px solid "+T.border,zIndex:500,overflow:"hidden",padding:"6px 0"}}>
-                {/* Profile row at top */}
-                <div onClick={()=>{go("me");setMoreOpen(false)}} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 16px",cursor:"pointer",borderBottom:"1px solid "+T.border,marginBottom:4}} className="nav-more-row">
-                  <div style={{width:32,height:32,borderRadius:"50%",overflow:"hidden",background:T.teal,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:700,fontSize:".88rem",flexShrink:0}}>
-                    {prof?.photo?<img src={prof.photo} style={{width:"100%",height:"100%",objectFit:"cover"}} alt=""/>:uIni}
-                  </div>
-                  <div style={{minWidth:0}}>
-                    <div style={{fontWeight:600,fontSize:".82rem",color:T.txt,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{prof?.name||"My Profile"}</div>
-                    <div style={{fontSize:".68rem",color:T.mute}}>View profile →</div>
-                  </div>
-                </div>
-                {/* Overflow nav items */}
-                {overflowNavs.map(n=><button key={n.id} onClick={()=>{if(n.id==="_logout"){if(window.confirm("Sign out of SKINARIO?")){import("firebase/auth").then(m=>m.getAuth().signOut()).catch(()=>{});setScr("login");setProf(null);}return;}go(n.id);setMoreOpen(false)}} style={{width:"100%",background:n.id==="_logout"?"#fdecea":pg===n.id?T.tealBg:"none",border:"none",borderLeft:pg===n.id?"3px solid "+T.teal:"3px solid transparent",color:n.id==="_logout"?T.err:pg===n.id?T.teal:T.txt,padding:"9px 16px",cursor:"pointer",fontSize:".84rem",fontFamily:"inherit",fontWeight:n.id==="_logout"||pg===n.id?600:400,display:"flex",alignItems:"center",gap:10,textAlign:"left",marginTop:n.id==="_logout"?8:0,borderTop:n.id==="_logout"?"1px solid "+T.border:"none"}}>
-                  <span style={{fontSize:"1rem",width:20,textAlign:"center"}}>{n.ic}</span>{n.l}
-                  {n.beta&&<span style={{fontSize:".54rem",fontWeight:700,color:"#fff",background:T.goldD,padding:"1px 5px",borderRadius:4,letterSpacing:.5,marginLeft:"auto"}}>BETA</span>}
+              {open&&<div className="sk-sub">
+                {g.items.map(i=><button key={i.l} className={"sk-item"+(i.active?" on":"")} onClick={()=>{i.on&&i.on();setSbMobile(false)}}>
+                  <span className="sk-ic"><SkIc n={i.ic||g.ic} s={16}/></span><span className="sk-lb">{i.l}</span>
+                  {i.beta&&<span className="sk-beta">BETA</span>}
                 </button>)}
-                {/* Notification count in overflow */}
-                {(()=>{const unread=notifs.filter(n=>!n.read).length;return unread>0?<div onClick={()=>{setMoreOpen(false);setNotifsOpen(true)}} style={{padding:"9px 16px",cursor:"pointer",display:"flex",alignItems:"center",gap:10,fontSize:".84rem",color:T.err,fontWeight:600,borderTop:"1px solid "+T.border,marginTop:4}}>
-                  <span style={{width:20,textAlign:"center"}}>🔔</span>Notifications <span style={{marginLeft:"auto",background:"#dc3545",color:"#fff",borderRadius:10,padding:"1px 7px",fontSize:".7rem"}}>{unread>9?"9+":unread}</span>
-                </div>:null})()}
               </div>}
+            </div>;
+          })}
+        </nav>
+      </aside>
+
+      {/* ═══ COMPACT TOP UTILITY BAR ═══ */}
+      <div className="sk-top">
+        <button className="sk-iconbtn" onClick={skToggleSb} title="Toggle menu" aria-label="Toggle menu"><SkIc n="menu" s={22}/></button>
+        <div className="sk-search">
+          <span className="s-ic"><SkIc n="search" s={17}/></span>
+          <input id="sk-gsearch" value={gq} onChange={e=>{setGq(e.target.value);setGqOpen(true)}} onFocus={()=>setGqOpen(true)} placeholder="Search posts, articles, cases, videos, events..." autoComplete="off"/>
+          <span className="sk-kbd">Ctrl K</span>
+          {gqOpen&&skQ.length>=2&&<>
+            <div style={{position:"fixed",inset:0,zIndex:550}} onClick={()=>setGqOpen(false)}/>
+            <div className="sk-results">
+              {skHits.length===0?<div style={{padding:"16px",fontSize:".84rem",color:"#777",textAlign:"center"}}>No results for “{gq.trim()}”</div>
+              :skHits.map((h,i)=><div key={h.type+i+(h.item.id||"")} className="sk-hit" onClick={()=>skOpenHit(h)}><b>{h.label}</b><span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{h.title}</span></div>)}
             </div>
-
-            {/* 🏥 SKINARIO.CLINIC link */}
-            <a href="https://www.skinario.clinic" target="_blank" rel="noopener noreferrer" title="Open SKINARIO.CLINIC" style={{background:"none",border:"1px solid "+T.border,padding:"4px 10px",borderRadius:8,cursor:"pointer",fontSize:".6rem",fontFamily:"inherit",color:T.teal,fontWeight:500,display:"flex",alignItems:"center",gap:4,textDecoration:"none",marginLeft:4,whiteSpace:"nowrap"}} onMouseEnter={e=>{e.currentTarget.style.background=T.tealBg;e.currentTarget.style.borderColor=T.teal}} onMouseLeave={e=>{e.currentTarget.style.background="none";e.currentTarget.style.borderColor=T.border}}>
-              <span style={{fontSize:".8rem"}}>🏥</span>SKINARIO.CLINIC
-            </a>
-
-            {/* 🔔 Notifications bell */}
+          </>}
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:8,marginLeft:"auto"}}>
             {(()=>{const unread=notifs.filter(n=>!n.read).length;return(<div style={{position:"relative",marginLeft:4}}>
-              <button onClick={()=>{setNotifsOpen(o=>!o);setMoreOpen(false)}} style={{background:notifsOpen?T.tealBg:"none",border:"none",padding:"5px 9px",borderRadius:9,cursor:"pointer",fontSize:".85rem",position:"relative"}} title="Notifications">
-                🔔
+              <button onClick={()=>{setNotifsOpen(o=>!o);setMoreOpen(false);setProfMenuOpen(false);setGqOpen(false)}} className="sk-iconbtn" style={{background:notifsOpen?"#F4ECEE":undefined}} title="Notifications" aria-label="Notifications">
+                <SkIc n="bell" s={20}/>
                 {unread>0&&<span style={{position:"absolute",top:1,right:1,minWidth:16,height:16,borderRadius:8,background:"#dc3545",color:"#fff",fontSize:".58rem",fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 4px",border:"2px solid #fff"}}>{unread>9?"9+":unread}</span>}
               </button>
               {/* Notification dropdown */}
-              {notifsOpen&&<div data-notif-dropdown style={{position:"absolute",top:"calc(100% + 8px)",right:-10,width:340,maxHeight:480,background:"#fff",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,0.18)",border:"1px solid "+T.border,zIndex:500,overflow:"hidden",display:"flex",flexDirection:"column"}}>
+              {notifsOpen&&<div data-notif-dropdown style={{position:"absolute",top:"calc(100% + 8px)",right:-10,width:340,maxWidth:"92vw",maxHeight:480,background:"#fff",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,0.18)",border:"1px solid "+T.border,zIndex:500,overflow:"hidden",display:"flex",flexDirection:"column"}}>
                 <div style={{padding:"12px 16px",borderBottom:"1px solid "+T.border,display:"flex",justifyContent:"space-between",alignItems:"center",background:T.bg}}>
                   <div style={{fontWeight:700,fontSize:".92rem"}}>🔔 Notifications</div>
                   {unread>0&&<button onClick={async()=>{
@@ -5732,11 +5921,26 @@ ${forDownload
               </div>}
             </div>)})()}
 
-            {uPhoto?<img src={uPhoto} onClick={()=>go("me")} style={{width:30,height:30,borderRadius:"50%",border:"2px solid "+T.tealBg,marginLeft:6,cursor:"pointer"}}/>:<div onClick={()=>go("me")} style={{...T.av(30,T.tealBg,T.teal),marginLeft:6,cursor:"pointer"}}>{uIni}</div>}
+          <a href="https://www.skinario.clinic" target="_blank" rel="noopener noreferrer" className="sk-clinic" title="Open SKINARIO.CLINIC"><SkIc n="clinic" s={16}/><span className="t">SKINARIO.CLINIC</span></a>
+          <div style={{position:"relative"}}>
+            <button className="sk-user" onClick={()=>{setProfMenuOpen(o=>!o);setNotifsOpen(false);setGqOpen(false)}} aria-label="Account menu">
+              {(prof?.photo||uPhoto)?<img src={prof?.photo||uPhoto} alt="" style={{width:34,height:34,borderRadius:"50%",objectFit:"cover",border:"2px solid #E8D5A6"}}/>:<div style={{...T.av(34,"#F4E9D0","#50051B")}}>{uIni}</div>}
+              <span className="sk-uname" style={{fontWeight:600,fontSize:".84rem",maxWidth:150,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{uName}</span>
+              <SkIc n="chevron" s={15}/>
+            </button>
+            {profMenuOpen&&<>
+              <div style={{position:"fixed",inset:0,zIndex:550}} onClick={()=>setProfMenuOpen(false)}/>
+              <div className="sk-menu">
+                <button onClick={()=>{setProfMenuOpen(false);go("me")}}><SkIc n="user" s={16}/>View Profile</button>
+                <button onClick={()=>{setProfMenuOpen(false);go("me")}}><SkIc n="settings" s={16}/>Account Settings</button>
+                <button onClick={()=>{setProfMenuOpen(false);go("me")}}><SkIc n="activity" s={16}/>My Activity</button>
+                <div style={{height:1,background:"#E8E5E1",margin:"4px 6px"}}/>
+                <button onClick={()=>{setProfMenuOpen(false);skDoSignOut()}} style={{color:"#c0392b"}}><SkIc n="logout" s={16}/>Sign Out</button>
+              </div>
+            </>}
           </div>
         </div>
       </div>
-
       <div style={{maxWidth:W,margin:"0 auto",padding:"18px 24px"}}>
 
       {/* HOME */}
