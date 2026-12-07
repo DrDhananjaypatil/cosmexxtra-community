@@ -5756,16 +5756,13 @@ ${forDownload
         .sk-root.sb-c{padding-left:72px}
         .sk-side{position:fixed;top:0;left:0;bottom:0;width:250px;z-index:300;display:flex;flex-direction:column;background:linear-gradient(180deg,#50051B 0%,#370011 100%);color:#fff;transition:width .22s ease,transform .22s ease;box-shadow:2px 0 18px rgba(55,0,17,.18)}
         .sk-root.sb-c .sk-side{width:72px}
-        .sk-brand{padding:18px 16px 14px;cursor:pointer;text-align:center;border-bottom:1px solid rgba(232,213,166,.14)}
-        .sk-logochip{background:#F7F1E3;border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:center;height:54px;overflow:hidden}
-        .sk-logochip img{height:34px;width:auto;max-width:100%;object-fit:contain}
-        .sk-tag{font-size:.64rem;letter-spacing:.4px;color:#E8D5A6;opacity:.9;margin-top:9px;line-height:1.35}
-        .sk-root.sb-c .sk-tag{display:none}
-        .sk-root.sb-c .sk-brand{padding:14px 8px 12px}
-        .sk-root.sb-c .sk-logochip{padding:6px;height:46px}
-        .sk-emblem{display:none;font-family:Georgia,serif;font-size:1.6rem;font-weight:700;color:#50051B;line-height:1}
-        .sk-root.sb-c .sk-logochip img{display:none}
-        .sk-root.sb-c .sk-emblem{display:block}
+        .sk-brand{display:flex;align-items:center;gap:12px;padding:0 16px;height:61px;cursor:pointer;border-bottom:1px solid rgba(232,213,166,.14);box-sizing:border-box}
+        .sk-mark{flex-shrink:0;display:block}
+        .sk-wm{min-width:0}
+        .sk-name{font-family:Georgia,"Times New Roman",serif;font-size:1.12rem;letter-spacing:3.2px;color:#F7F1E3;font-weight:400;line-height:1.1;white-space:nowrap}
+        .sk-name sup{font-size:.5rem;letter-spacing:0;margin-left:1px}
+        .sk-tag{font-size:.58rem;letter-spacing:.3px;color:#E8D5A6;opacity:.85;margin-top:4px;line-height:1.3}
+        .sk-root.sb-c .sk-wm{display:none}
         .sk-nav{flex:1;overflow-y:auto;padding:10px 10px 16px;scrollbar-width:thin;scrollbar-color:rgba(232,213,166,.3) transparent}
         .sk-item{display:flex;align-items:center;gap:12px;width:100%;border:none;background:transparent;color:rgba(255,255,255,.88);text-decoration:none;padding:10px 12px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:.86rem;font-weight:500;text-align:left;margin-bottom:2px;transition:background .15s,color .15s;border-left:3px solid transparent}
         .sk-item:hover{background:rgba(232,213,166,.10);color:#fff}
@@ -5783,7 +5780,7 @@ ${forDownload
         .sk-sec{font-size:.62rem;letter-spacing:1.4px;text-transform:uppercase;color:#E8D5A6;opacity:.7;padding:10px 14px 6px}
         .sk-div{height:1px;background:rgba(232,213,166,.16);margin:10px 6px}
         .sk-root.sb-c .sk-lb,.sk-root.sb-c .sk-chev,.sk-root.sb-c .sk-beta,.sk-root.sb-c .sk-sec,.sk-root.sb-c .sk-sub{display:none}
-        .sk-root.sb-c .sk-item{justify-content:center;padding:11px 0;gap:0;border-left-color:transparent}
+        .sk-root.sb-c .sk-item{justify-content:center;padding:11px 0;gap:0;border-left-width:0}
         .sk-scrim{display:none}
         .sk-top{position:sticky;top:0;z-index:200;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid #E8E5E1;padding:9px 22px;display:flex;align-items:center;gap:14px}
         .sk-iconbtn{background:none;border:none;cursor:pointer;color:#370011;width:38px;height:38px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;position:relative}
@@ -5891,11 +5888,9 @@ ${forDownload
           .sk-root,.sk-root.sb-c{padding-left:0}
           .sk-side,.sk-root.sb-c .sk-side{width:272px;transform:translateX(-100%)}
           .sk-side.open{transform:translateX(0)}
-          .sk-root.sb-c .sk-lb,.sk-root.sb-c .sk-chev,.sk-root.sb-c .sk-beta,.sk-root.sb-c .sk-sec,.sk-root.sb-c .sk-sub,.sk-root.sb-c .sk-tag{display:revert}
-          .sk-root.sb-c .sk-item{justify-content:flex-start;padding:10px 12px;gap:12px}
-          .sk-root.sb-c .sk-logochip{height:54px;padding:8px 10px}
-          .sk-root.sb-c .sk-logochip img{display:block;height:34px;width:auto}
-          .sk-root.sb-c .sk-emblem{display:none}
+          .sk-root.sb-c .sk-lb,.sk-root.sb-c .sk-chev,.sk-root.sb-c .sk-beta,.sk-root.sb-c .sk-sec,.sk-root.sb-c .sk-sub{display:revert}
+          .sk-root.sb-c .sk-item{justify-content:flex-start;padding:10px 12px;gap:12px;border-left-width:3px}
+          .sk-root.sb-c .sk-wm{display:block}
           .sk-scrim.on{display:block;position:fixed;inset:0;background:rgba(20,0,8,.5);z-index:290}
           .sk-top{padding:8px 12px;gap:8px}
           .sk-clinic span.t{display:none}
@@ -5909,8 +5904,12 @@ ${forDownload
       <div className={"sk-scrim"+(sbMobile?" on":"")} onClick={()=>setSbMobile(false)}/>
       <aside className={"sk-side"+(sbMobile?" open":"")} aria-label="Main navigation">
         <div className="sk-brand" onClick={()=>{go("home");setSbMobile(false)}} title="SKINARIO — Home">
-          <div className="sk-logochip"><img src={BRAND.logo} alt="SKINARIO"/><span className="sk-emblem">S</span></div>
-          <div className="sk-tag">The Professional Aesthetic Medicine Community</div>
+          <svg className="sk-mark" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+            <defs><linearGradient id="skg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F1E2B8"/><stop offset="1" stopColor="#C6A15B"/></linearGradient></defs>
+            <circle cx="20" cy="20" r="18.4" fill="#370011" stroke="url(#skg)" strokeWidth="1.6"/>
+            <text x="20" y="28" textAnchor="middle" fontFamily="Georgia,'Times New Roman',serif" fontSize="23" fontWeight="700" fill="url(#skg)">S</text>
+          </svg>
+          <div className="sk-wm"><div className="sk-name">SKINARIO<sup>®</sup></div><div className="sk-tag">The Professional Aesthetic Medicine Community</div></div>
         </div>
         <nav className="sk-nav">
           {sbGroups.map((g,gi)=>{
