@@ -2516,6 +2516,103 @@ const HmStat=({ic,val,label,onClick,gold,sub})=><div className={"hm-stat"+(gold?
   {sub}
 </div>;
 
+
+// ═══ WHATSAPP QUIZ POST — ready-made forwardable text (admin) ═══
+// WhatsApp markup: *bold*  _italic_  "> " quote. Quiz text is cleaned of * and _ so it can't break the formatting.
+const WA_FOOTER_DEFAULT=`🎁 DECEMBER 2026 WINNERS – EXCITING REWARDS!
+
+* 🥇 1st Position: FREE ENTRY to FELLOWCON INDIA 🇮🇳 2027, Pune – Worth ₹10,000!
+
+* 🥈 2nd Position: Premium SKINARIO Gift Hamper – Worth ₹4,000!
+
+* 🥉 3rd Position: SKINARIO Professional Gift Hamper – Worth ₹2,000!
+
+📱 All winners will receive their rewards directly on their phones!
+
+*⏳ CHALLENGE CLOSES: 31 DECEMBER 2026*
+
+🏆 Your Knowledge. Your Contribution. Your Recognition.`;
+const waClean=s=>String(s==null?"":s).replace(/[*_~]/g,"").replace(/\s*\n\s*/g," ").trim();
+function buildWaQuiz(q,footer,incFooter){
+  const L=["A","B","C","D","E","F"];
+  const parts=[
+    `> 📅 ${fD(q.date)} / ${waClean(q.cat)} /${waClean(q.diff)}`,
+    "",
+  ];
+  if(q.scen)parts.push(`> ${waClean(q.scen)}`);
+  parts.push(`*${waClean(q.question)}*`,"");
+  (q.opts||[]).forEach((o,i)=>parts.push(`*${L[i]}* - _${waClean(o)}_`));
+  parts.push("",`*${SITE_URL}/?quiz=${q.id}*`);
+  if(incFooter&&String(footer||"").trim())parts.push("",String(footer).trim());
+  return parts.join("\n");
+}
+function waPreviewHtml(s){
+  const esc=String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return esc.split("\n").map(l=>{
+    let q=false;if(l.startsWith("&gt; ")){q=true;l=l.slice(5)}
+    l=l.replace(/\*([^*\n]+)\*/g,"<b>$1</b>").replace(/_([^_\n]+)_/g,"<i>$1</i>");
+    return q?`<div style="border-left:3px solid #C6A15B;padding-left:8px;margin:2px 0;color:#444">${l}</div>`:`<div style="min-height:1em">${l}</div>`;
+  }).join("");
+}
+function WhatsAppQuizPost({quiz,onClose,sh}){
+  const[footer,setFooter]=useState(WA_FOOTER_DEFAULT);
+  const[incFooter,setIncFooter]=useState(true);
+  const[edited,setEdited]=useState(null);   // null = auto text; string = admin's manual edit
+  const[showFooterEd,setShowFooterEd]=useState(false);
+  const[saving,setSaving]=useState(false);
+  useEffect(()=>{let live=true;(async()=>{const d=await fbGet("platformSettings","whatsappQuiz");if(live&&d&&typeof d.footer==="string")setFooter(d.footer)})();return()=>{live=false}},[]);
+  const auto=buildWaQuiz(quiz,footer,incFooter);
+  const msg=edited!==null?edited:auto;
+  const say=m=>{try{sh&&sh(m)}catch(e){}};
+  const copy=async()=>{
+    try{await navigator.clipboard.writeText(msg);say("✅ Copied — paste it in WhatsApp")}
+    catch(e){const ta=document.getElementById("wa-ta");if(ta){ta.focus();ta.select();try{document.execCommand("copy");say("✅ Copied — paste it in WhatsApp")}catch(e2){say("Select the text and copy it manually")}}}
+  };
+  const saveFooter=async()=>{setSaving(true);const ok=await fbSet("platformSettings","whatsappQuiz",{footer});setSaving(false);say(ok?"✅ Footer template saved":"Could not save footer")};
+  return(<div style={{position:"fixed",inset:0,background:"rgba(20,0,8,.55)",zIndex:2000,display:"flex",alignItems:"flex-start",justifyContent:"center",overflowY:"auto",padding:"24px 12px"}} onClick={onClose}>
+    <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:16,width:"100%",maxWidth:920,boxShadow:"0 20px 60px rgba(0,0,0,.35)",overflow:"hidden"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 20px",background:"linear-gradient(135deg,#50051B,#370011)",color:"#fff"}}>
+        <div><div style={{fontWeight:700,fontSize:"1.02rem"}}>📲 WhatsApp post</div><div style={{fontSize:".74rem",color:"#E8D5A6"}}>{fD(quiz.date)} · {quiz.cat} · {quiz.diff}</div></div>
+        <button onClick={onClose} aria-label="Close" style={{background:"none",border:"none",color:"#fff",fontSize:"1.3rem",cursor:"pointer"}}>✕</button>
+      </div>
+      <div style={{padding:20,display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:18}}>
+        <div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6,gap:8,flexWrap:"wrap"}}>
+            <span style={{fontSize:".78rem",fontWeight:600,color:"#50051B"}}>Message (editable)</span>
+            {edited!==null&&<button onClick={()=>setEdited(null)} style={{...T.btnO,...T.btnSm}}>↺ Reset to auto</button>}
+          </div>
+          <textarea id="wa-ta" value={msg} onChange={e=>setEdited(e.target.value)} style={{width:"100%",boxSizing:"border-box",minHeight:430,padding:12,border:"1px solid #E8E5E1",borderRadius:10,fontSize:".82rem",lineHeight:1.5,fontFamily:"ui-monospace,Menlo,Consolas,monospace",resize:"vertical",outline:"none"}}/>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
+            <button onClick={copy} style={T.btn}>📋 Copy message</button>
+            <a href={"https://wa.me/?text="+encodeURIComponent(msg)} target="_blank" rel="noopener noreferrer" style={{...T.btnO,textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Open in WhatsApp</a>
+          </div>
+          <div style={{fontSize:".7rem",color:"#777",marginTop:8,lineHeight:1.5}}>Tip: *text* = <b>bold</b>, _text_ = <i>italic</i>, a line starting with &gt; = quote. Question, options and link are bolded/italicised automatically.</div>
+        </div>
+        <div>
+          <div style={{fontSize:".78rem",fontWeight:600,color:"#50051B",marginBottom:6}}>How it will look</div>
+          <div style={{background:"#E7DDD3",borderRadius:12,padding:12}}>
+            <div style={{background:"#DCF8C6",borderRadius:10,padding:"10px 12px",fontSize:".82rem",lineHeight:1.5,color:"#111",boxShadow:"0 1px 1px rgba(0,0,0,.12)",wordBreak:"break-word"}} dangerouslySetInnerHTML={{__html:waPreviewHtml(msg)}}/>
+          </div>
+          <div style={{marginTop:14,padding:12,border:"1px solid #E8E5E1",borderRadius:12,background:"#FAF8F5"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+              <label style={{fontSize:".8rem",display:"flex",alignItems:"center",gap:6,cursor:"pointer"}}><input type="checkbox" checked={incFooter} onChange={e=>setIncFooter(e.target.checked)}/>Include rewards / winners footer</label>
+              <button onClick={()=>setShowFooterEd(o=>!o)} style={{...T.btnO,...T.btnSm}}>{showFooterEd?"Hide":"Edit footer"}</button>
+            </div>
+            {showFooterEd&&<div style={{marginTop:10}}>
+              <textarea value={footer} onChange={e=>setFooter(e.target.value)} style={{width:"100%",boxSizing:"border-box",minHeight:200,padding:10,border:"1px solid #E8E5E1",borderRadius:8,fontSize:".78rem",lineHeight:1.5,fontFamily:"ui-monospace,Menlo,Consolas,monospace",resize:"vertical"}}/>
+              <div style={{display:"flex",gap:8,marginTop:8,flexWrap:"wrap"}}>
+                <button onClick={saveFooter} disabled={saving} style={T.btn}>{saving?"Saving...":"💾 Save as template"}</button>
+                <button onClick={()=>setFooter(WA_FOOTER_DEFAULT)} style={T.btnO}>Reset to default</button>
+              </div>
+              <div style={{fontSize:".68rem",color:"#777",marginTop:6}}>Saved once — every future WhatsApp post uses it. Update it monthly when the rewards change.</div>
+            </div>}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>);
+}
+
 export default function App(){
   const[au,setAu]=useState(null);const[prof,setProf]=useState(null);const[scr,setScr]=useState("loading");const[pg,setPg]=useState("home");
   const[publicQuiz,setPublicQuiz]=useState(null);
@@ -2783,6 +2880,7 @@ export default function App(){
   const[spUploading,setSpUploading]=useState(false);
   const[myLedger,setMyLedger]=useState([]); // current user's points-earning history
   const[igPost,setIgPost]=useState(null); // {item, type} when admin opens IG post generator
+  const[waPost,setWaPost]=useState(null); // quiz object when admin opens the WhatsApp post builder
   const[profileLedger,setProfileLedger]=useState([]); // viewed user's ledger (admin only)
   const[rankMonth,setRankMonth]=useState(todayIST_YMD().slice(0,7)); // selected month for monthly leaderboard
   const[roleApplications,setRoleApplications]=useState([]);
@@ -8072,6 +8170,7 @@ ${forDownload
             <div style={{display:"flex",alignItems:"center",gap:12,marginTop:14,paddingTop:12,borderTop:"1px solid "+T.border,flexWrap:"wrap"}}>
               <LikeBtn liked={(qObj.likedBy||[]).includes(au?.uid)} count={qObj.likes||0} onToggle={()=>toggleLike("quizzes",qObj.id,qObj,setQuizzes)}/>
               <ShareBar title={`SKINARIO Daily Quiz: ${qObj.cat} (${qObj.diff})`} url={`${SITE_URL}/?quiz=${qObj.id}`} description={qObj.question?.slice(0,120)} itemId={qObj.id} itemType="quizzes" currentUser={au} prof={prof} onSaveToggle={toggleSave} onShare={handleShare}/>
+              {isAdm&&<button onClick={()=>setWaPost(qObj)} style={{...T.btnO,...T.btnSm}} title="Admin: ready-made WhatsApp text">📲 WhatsApp post</button>}
             </div>
             </div>
           </div>
@@ -13050,8 +13149,8 @@ ${forDownload
         </div>}
 
         {aTab==="quiz"&&<div style={T.card}>{edForm?.type==="quizzes"?<AdminForm type="Quiz sponsor" edForm={edForm} setEdForm={setEdForm} fields={[["sponsored","Mark as sponsored quiz","check"],["sponsor","Sponsor name (e.g. 'Sun Pharma')"],["sponsorLogo","Sponsor logo","image"],["sponsorUrl","Sponsor URL (optional — makes name clickable)"]]} onSave={()=>saveContent("quizzes")}/>
-          :<><div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}><span style={{color:T.mute}}>{quizzes.length} questions</span><button onClick={genQuiz} style={T.btn}>🤖 Generate today</button></div>
-          {quizzes.map(q=><div key={q.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 0",borderBottom:"1px solid "+T.border,gap:10}}><div style={{flex:1,minWidth:0}}><div style={{fontWeight:500,fontSize:".88rem"}}>{q.cat} — {q.diff} {q.sponsored&&<span style={{...T.tag(T.goldBg,T.goldD),marginLeft:6}}>📢 {q.sponsor||"Sponsored"}</span>}</div><div style={{fontSize:".72rem",color:T.mute}}>{fD(q.date)} · {Object.keys(q.answers||{}).length} answers · ❤️ {q.likes||0}</div></div><div style={{display:"flex",gap:4}}><button onClick={()=>{setSelD(q.date);go("quiz")}} style={{...T.btnO,...T.btnSm}}>View</button><button onClick={()=>setIgPost({item:q,type:"quiz"})} style={{...T.btnO,...T.btnSm}} title="Generate Instagram post">📸 IG</button><button onClick={()=>setEdForm({type:"quizzes",data:{...q},editing:true})} style={{...T.btnO,...T.btnSm}}>📢 Sponsor</button><button onClick={()=>deleteContent("quizzes",q.id,q.cat)} style={T.btnDanger}>Del</button></div></div>)}</>}</div>}
+          :<><div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}><span style={{color:T.mute}}>{quizzes.length} questions</span><div style={{display:"flex",gap:6,flexWrap:"wrap"}}><button onClick={()=>{const tq=quizzes.find(x=>x.date===today)||quizzes[0];tq?setWaPost(tq):sh("No quiz available yet")}} style={T.btnO}>📲 WhatsApp post (today)</button><button onClick={genQuiz} style={T.btn}>🤖 Generate today</button></div></div>
+          {quizzes.map(q=><div key={q.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 0",borderBottom:"1px solid "+T.border,gap:10}}><div style={{flex:1,minWidth:0}}><div style={{fontWeight:500,fontSize:".88rem"}}>{q.cat} — {q.diff} {q.sponsored&&<span style={{...T.tag(T.goldBg,T.goldD),marginLeft:6}}>📢 {q.sponsor||"Sponsored"}</span>}</div><div style={{fontSize:".72rem",color:T.mute}}>{fD(q.date)} · {Object.keys(q.answers||{}).length} answers · ❤️ {q.likes||0}</div></div><div style={{display:"flex",gap:4}}><button onClick={()=>{setSelD(q.date);go("quiz")}} style={{...T.btnO,...T.btnSm}}>View</button><button onClick={()=>setWaPost(q)} style={{...T.btnO,...T.btnSm}} title="WhatsApp post (ready to forward)">📲 WA</button><button onClick={()=>setIgPost({item:q,type:"quiz"})} style={{...T.btnO,...T.btnSm}} title="Generate Instagram post">📸 IG</button><button onClick={()=>setEdForm({type:"quizzes",data:{...q},editing:true})} style={{...T.btnO,...T.btnSm}}>📢 Sponsor</button><button onClick={()=>deleteContent("quizzes",q.id,q.cat)} style={T.btnDanger}>Del</button></div></div>)}</>}</div>}
         {aTab==="articles"&&<div style={T.card}>{edForm?.type==="articles"?<AdminForm type="Article" edForm={edForm} setEdForm={setEdForm} fields={[["title","Title"],["subtitle","Subtitle / Tagline (italic, shown below title — optional)"],["cat","Category","select"],["author","Author name (e.g. 'Dr. Dhananjay Patil, MD')"],["authorPhoto","Author profile photo","image"],["authorAffiliation","Author affiliation (e.g. 'Absolute Institute of Aesthetic Medicine, Pune')"],["date","Publication date","date"],["cover","Cover image","image"],["abstract","Abstract / Summary (italic boxed quote — optional)","textarea"],["blocks","Article body (block editor — add paragraphs, headings, images)","blocks"],["refs","References (optional)","textarea"],["authorBio","Author bio (shown at end of article — optional)","textarea"],["sponsored","Sponsored content (paid editorial)","check"],["sponsor","Sponsored by — brand name (e.g. 'Sun Pharma') — only if Sponsored is checked"],["sponsorLogo","Sponsor logo","image"],["sponsorUrl","Sponsor website URL (optional — makes sponsor name clickable)"],["feat","Featured","check"],["publisherUid","Post on behalf of (article owner)","userSelect"]]} onSave={()=>saveContent("articles")}/>
           :<><div style={{display:"flex",justifyContent:"space-between",marginBottom:12,flexWrap:"wrap",gap:8}}>
             <span style={{color:T.mute}}>{articles.length} articles</span>
@@ -15309,6 +15408,7 @@ ${forDownload
 
       </div>
       {toast&&<div style={{position:"fixed",bottom:22,left:"50%",transform:"translateX(-50%)",padding:"11px 28px",background:T.teal,color:"#fff",borderRadius:12,fontSize:".9rem",zIndex:1000,boxShadow:"0 4px 20px rgba(80,5,27,.25)"}}>{toast}</div>}
+      {waPost&&<WhatsAppQuizPost quiz={waPost} onClose={()=>setWaPost(null)} sh={sh}/>}
       {igPost&&<IGPostGenerator item={igPost.item} type={igPost.type} onClose={()=>setIgPost(null)} onQuizImageCached={async(quizId,b64)=>{
         try{
           // Convert base64 to Blob, upload to Storage, save URL on quiz doc.
