@@ -11,6 +11,7 @@
 //   ALERT_EMAIL               the email that receives the report
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getAuth } from "firebase-admin/auth";
 
 export const config = { maxDuration: 60 };
 
@@ -115,8 +116,24 @@ Rules: include an event ONLY if you found a web page that states its exact date 
 export default async function handler(req, res) {
   // Only Vercel Cron (which sends the secret) may run this
   const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
-    return res.status(401).json({ ok: false, error: "Unauthorized" });
+  const authz = req.headers.authorization || "";
+  const isCron = !!secret && authz === `Bearer ${secret}`;
+  if (!isCron) {
+    // "Find events now" button: a signed-in SKINARIO admin may run ONLY the event search (checked with their Firebase login token)
+    try {
+      getDb();
+      const decoded = await getAuth().verifyIdToken(authz.replace(/^Bearer\s+/i, ""));
+      const admins = ["drjpatil@gmail.com", "absoluteinstituteedu@gmail.com"];
+      if (!admins.includes(String(decoded.email || "").toLowerCase())) throw new Error("not admin");
+    } catch (e) {
+      return res.status(401).json({ ok: false, error: "Unauthorized" });
+    }
+    try {
+      const ev = await scoutEvents(getDb(), new Date().toISOString().split("T")[0]);
+      return res.status(200).json({ ok: true, manual: true, ...ev });
+    } catch (e) {
+      return res.status(500).json({ ok: false, error: String(e.message || e).slice(0, 300) });
+    }
   }
 
   const lines = [];
