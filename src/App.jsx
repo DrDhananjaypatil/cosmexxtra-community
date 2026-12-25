@@ -2629,22 +2629,25 @@ function EventSuggestions({sh,onApproved}){
   };
   const reject=async s=>{setBusy(s.id);await fbDel("eventSuggestions",s.id);setBusy("");await load()};
   const[finding,setFinding]=useState(false);
+  const[findMsg,setFindMsg]=useState("");
   const findNow=async()=>{
-    setFinding(true);
+    setFinding(true);setFindMsg("");
     try{
       const u=auth.currentUser;if(!u)throw new Error("Not signed in");
       const tok=await u.getIdToken();
       const r=await fetch("/api/cron-daily?events=1",{headers:{Authorization:"Bearer "+tok}});
-      const j=await r.json().catch(()=>({}));
+      const raw=await r.text();let j={};try{j=JSON.parse(raw)}catch(e){}
+      if(!r.ok||!j.ok)setFindMsg("HTTP "+r.status+" — "+(j.error||raw||"no response").toString().slice(0,600));
+      else if(j.errors&&j.errors.length)setFindMsg("Note: "+j.errors.join(" | ").slice(0,600));
       if(r.ok&&j.ok){sh(j.added>0?"✅ Found "+j.added+" new event"+(j.added>1?"s":""):"No new events found this time"+(j.errors&&j.errors.length?" — "+j.errors[0]:""));await load()}
       else sh("Search failed: "+(j.error||("HTTP "+r.status)));
-    }catch(e){sh("Search failed: "+String(e.message||e).slice(0,120))}
+    }catch(e){setFindMsg("Error: "+String(e.message||e).slice(0,300));sh("Search failed")}
     setFinding(false);
   };
   if(list===null)return<div style={{fontSize:".8rem",color:T.mute,marginBottom:10}}>Loading suggestions…</div>;
-  if(!list.length)return<div style={{fontSize:".8rem",color:T.mute,marginBottom:12,padding:"8px 12px",background:"#FAF8F5",borderRadius:8,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><span>🤖 No new suggested events. The agent searches every Monday.</span><button onClick={findNow} disabled={finding} style={{...T.btn,...T.btnSm}}>{finding?"🔎 Searching… (up to 1 min)":"🔎 Find events now"}</button></div>;
+  if(!list.length)return<div style={{fontSize:".8rem",color:T.mute,marginBottom:12,padding:"8px 12px",background:"#FAF8F5",borderRadius:8,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><span>🤖 No new suggested events. The agent searches every Monday.</span><button onClick={findNow} disabled={finding} style={{...T.btn,...T.btnSm}}>{finding?"🔎 Searching… (up to 1 min)":"🔎 Find events now"}</button>{findMsg&&<div style={{width:"100%",fontSize:".72rem",color:"#B3261E",background:"#FDECEA",borderRadius:8,padding:"6px 10px",marginTop:6,wordBreak:"break-word",fontFamily:"ui-monospace,Menlo,Consolas,monospace"}}>{findMsg}</div>}</div>;
   return<div style={{marginBottom:16,border:"1px solid #C6A15B",borderRadius:12,background:"#FFFBF0",padding:12}}>
-    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><div style={{fontWeight:700,fontSize:".9rem",color:"#50051B",marginBottom:2}}>🤖 Suggested events ({list.length})</div><button onClick={findNow} disabled={finding} style={{...T.btnO,...T.btnSm}}>{finding?"🔎 Searching…":"🔎 Find more"}</button></div>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><div style={{fontWeight:700,fontSize:".9rem",color:"#50051B",marginBottom:2}}>🤖 Suggested events ({list.length})</div><button onClick={findNow} disabled={finding} style={{...T.btnO,...T.btnSm}}>{finding?"🔎 Searching…":"🔎 Find more"}</button></div>{findMsg&&<div style={{width:"100%",fontSize:".72rem",color:"#B3261E",background:"#FDECEA",borderRadius:8,padding:"6px 10px",marginTop:6,wordBreak:"break-word",fontFamily:"ui-monospace,Menlo,Consolas,monospace"}}>{findMsg}</div>}
     <div style={{fontSize:".72rem",color:T.mute,marginBottom:8}}>Found on the web by the agent. Open the source link to check the date before approving.</div>
     {list.map(s=><div key={s.id} style={{padding:"10px 0",borderTop:"1px solid #F0E6C8"}}>
       <div style={{fontWeight:600,fontSize:".86rem"}}>{s.title}</div>
