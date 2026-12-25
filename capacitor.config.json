@@ -1,0 +1,24 @@
+{
+  "appId": "app.skinario.community",
+  "appName": "SKINARIO",
+  "webDir": "dist",
+  "server": {
+    "url": "https://skinario.app",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#50051B",
+      "showSpinner": false
+    }
+  }
+}
