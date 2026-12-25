@@ -2682,7 +2682,11 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
   const featured=base.filter(u=>feat.has(u.id));
   if(!brands.length&&!insts.length)return null;
   const shortName=u=>{const w=nameOf(u).replace(/[^\p{L}\p{N}&' .-]/gu,"").trim().split(/\s+/).filter(Boolean);if(!w.length)return nameOf(u);return (w[0].length<=4&&w[1])?w[0]+" "+w[1]:w[0]};
-  const pill=(u,i,isF)=><div key={u.id+"-"+i} className={"pm-pill"+(isF?" pm-f":"")} onClick={()=>onOpen&&onOpen(u)} title={nameOf(u)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onOpen&&onOpen(u)}}>
+  // Harmonious, premium palette — each partner gets its own tint (background / border / text), assigned in name order so neighbours always differ
+  const PAL=[["#FBEFF1","#E3B8C1","#7A0F2B"],["#EEF3FB","#B9C9E6","#1F3A6B"],["#EEF7F1","#B5D8C2","#1D5A3A"],["#FBF3E4","#E6CC96","#7A5200"],["#F3EEFA","#CDBCE6","#4B2A7A"],["#E9F5F6","#A9D3D8","#0F5560"],["#FCEFEA","#EBBFAE","#8A3A1B"],["#F2F5E8","#CBD6A4","#4A5A12"],["#F8ECF5","#E1B5D6","#7A1F63"],["#EDEFF4","#B8BFD3","#2E3858"]];
+  const colorIdx={};[...brands,...insts,...featured].sort((a,b)=>nameOf(a).localeCompare(nameOf(b))).forEach((u,i)=>{colorIdx[u.id]=i%PAL.length});
+  const pillStyle=(u,isF)=>{if(isF)return undefined;const c=PAL[colorIdx[u.id]||0];return{background:c[0],borderColor:c[1],"--pmc":c[2],"--pmb":c[1]}};
+  const pill=(u,i,isF)=><div key={u.id+"-"+i} style={pillStyle(u,isF)} className={"pm-pill"+(isF?" pm-f":"")} onClick={()=>onOpen&&onOpen(u)} title={nameOf(u)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onOpen&&onOpen(u)}}>
     <span className="pm-nm">{shortName(u)}</span>
     {isF&&<b className="pm-star">★</b>}
   </div>;
@@ -2712,9 +2716,9 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
       @keyframes pmL{from{transform:translateX(0)}to{transform:translateX(-50%)}}
       @keyframes pmR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
       .pm-pill{flex:0 0 auto;min-width:150px;height:58px;border-radius:999px;background:#fff;border:1px solid #E6D9B8;display:flex;align-items:center;justify-content:center;padding:6px 30px;cursor:pointer;box-shadow:0 1px 2px rgba(55,0,17,.05);transition:transform .15s,box-shadow .15s,border-color .15s}
-      .pm-pill:hover{transform:translateY(-2px);border-color:#C6A15B;box-shadow:0 6px 14px rgba(80,5,27,.14)}
+      .pm-pill:hover{transform:translateY(-2px);border-color:var(--pmb,#C6A15B)!important;box-shadow:0 6px 14px rgba(55,0,17,.16)}
       .pm-pill img{max-width:100%;max-height:34px;object-fit:contain}
-      .pm-nm{font-family:"Great Vibes","Brush Script MT","Segoe Script",cursive;font-size:1.7rem;line-height:1.1;color:#50051B;white-space:nowrap;padding-top:2px}
+      .pm-nm{font-family:"Great Vibes","Brush Script MT","Segoe Script",cursive;font-size:1.7rem;line-height:1.1;color:var(--pmc,#50051B);white-space:nowrap;padding-top:2px}
       .pm-pill.pm-f .pm-nm{color:#7a4a00}
       .pm-pill.pm-f{min-width:176px;border:1.5px solid #C6A15B;background:linear-gradient(135deg,#FFFDF6,#FBF2D9);box-shadow:0 2px 8px rgba(198,161,91,.35)}
       .pm-star{position:absolute;top:6px;right:16px;font-size:.62rem;color:#C6A15B;font-weight:400}
