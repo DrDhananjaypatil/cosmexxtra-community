@@ -2672,7 +2672,7 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
   const nameOf=u=>u.companyName||u.name||"";
   const bad=u=>u.disabled||u.suspended||u.hidden||u.banned||u.directoryHidden;
   const feat=new Set((sponsorPlacements||[]).filter(p=>p.status==="active"&&p.placementType==="vendor_featured"&&(!p.endDate||p.endDate>=today)&&(!p.expiry||String(p.expiry).slice(0,10)>=today)).map(p=>p.vendorId));
-  const base=(allUsers||[]).filter(u=>logoOf(u)&&nameOf(u)&&!bad(u));
+  const base=(allUsers||[]).filter(u=>nameOf(u)&&!bad(u));
   const pick=type=>{
     const all=base.filter(u=>{const a=normalizeAccountType(u.accountType||"");return type==="inst"?a==="institute":(a==="vendor"||a==="brand")});
     const ok=hasApps?all.filter(u=>approved.has(u.id)||feat.has(u.id)):all;
@@ -2681,9 +2681,9 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
   const brands=pick("brand"),insts=pick("inst");
   const featured=base.filter(u=>feat.has(u.id));
   if(!brands.length&&!insts.length)return null;
+  const shortName=u=>{const w=nameOf(u).replace(/[^\p{L}\p{N}&' .-]/gu,"").trim().split(/\s+/).filter(Boolean);if(!w.length)return nameOf(u);return (w[0].length<=4&&w[1])?w[0]+" "+w[1]:w[0]};
   const pill=(u,i,isF)=><div key={u.id+"-"+i} className={"pm-pill"+(isF?" pm-f":"")} onClick={()=>onOpen&&onOpen(u)} title={nameOf(u)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onOpen&&onOpen(u)}}>
-    <img src={logoOf(u)} alt={nameOf(u)} loading="lazy" onError={e=>{e.currentTarget.style.display="none";e.currentTarget.nextSibling.style.display="block"}}/>
-    <span className="pm-nm" style={{display:"none"}}>{nameOf(u)}</span>
+    <span className="pm-nm">{shortName(u)}</span>
     {isF&&<b className="pm-star">★</b>}
   </div>;
   const row=(list,dir,isF)=>{
@@ -2697,6 +2697,7 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
   };
   return<div className="pm-wrap">
     <style>{`
+      @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
       .pm-wrap{background:#fff;border:1px solid #E8E5E1;border-radius:14px;padding:14px 0 12px;margin:14px 0;overflow:hidden;box-shadow:0 1px 3px rgba(55,0,17,.06)}
       .pm-head{display:flex;align-items:center;justify-content:space-between;padding:0 18px 10px;gap:8px;flex-wrap:wrap}
       .pm-ttl{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#50051B}
@@ -2710,19 +2711,20 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
       .pm-row:hover .pm-track{animation-play-state:paused}
       @keyframes pmL{from{transform:translateX(0)}to{transform:translateX(-50%)}}
       @keyframes pmR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
-      .pm-pill{flex:0 0 auto;width:150px;height:58px;border-radius:999px;background:#fff;border:1px solid #E6D9B8;display:flex;align-items:center;justify-content:center;padding:8px 20px;cursor:pointer;box-shadow:0 1px 2px rgba(55,0,17,.05);transition:transform .15s,box-shadow .15s,border-color .15s}
+      .pm-pill{flex:0 0 auto;min-width:150px;height:58px;border-radius:999px;background:#fff;border:1px solid #E6D9B8;display:flex;align-items:center;justify-content:center;padding:6px 30px;cursor:pointer;box-shadow:0 1px 2px rgba(55,0,17,.05);transition:transform .15s,box-shadow .15s,border-color .15s}
       .pm-pill:hover{transform:translateY(-2px);border-color:#C6A15B;box-shadow:0 6px 14px rgba(80,5,27,.14)}
       .pm-pill img{max-width:100%;max-height:34px;object-fit:contain}
-      .pm-nm{font-size:.74rem;font-weight:700;color:#50051B;text-align:center;line-height:1.15}
-      .pm-pill.pm-f{width:176px;border:1.5px solid #C6A15B;background:linear-gradient(135deg,#FFFDF6,#FBF2D9);box-shadow:0 2px 8px rgba(198,161,91,.35)}
+      .pm-nm{font-family:"Great Vibes","Brush Script MT","Segoe Script",cursive;font-size:1.7rem;line-height:1.1;color:#50051B;white-space:nowrap;padding-top:2px}
+      .pm-pill.pm-f .pm-nm{color:#7a4a00}
+      .pm-pill.pm-f{min-width:176px;border:1.5px solid #C6A15B;background:linear-gradient(135deg,#FFFDF6,#FBF2D9);box-shadow:0 2px 8px rgba(198,161,91,.35)}
       .pm-star{position:absolute;top:6px;right:16px;font-size:.62rem;color:#C6A15B;font-weight:400}
       .pm-static{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;-webkit-mask-image:none;mask-image:none;padding:4px 12px}
       .pm-pill{box-sizing:border-box}
       .pm-pill{position:relative}
-      @media(max-width:640px){.pm-pill{width:124px;height:50px}.pm-pill.pm-f{width:144px}.pm-pill img{max-height:28px}}
+      @media(max-width:640px){.pm-pill{min-width:120px;height:50px;padding:4px 22px}.pm-pill.pm-f{min-width:140px}.pm-nm{font-size:1.4rem}}
       @media(prefers-reduced-motion:reduce){.pm-track{animation:none}.pm-row{overflow-x:auto}}
     `}</style>
-    <div className="pm-head"><div className="pm-ttl"><i>◆</i>Partners on SKINARIO</div><div className="pm-sub">Tap a logo to view the profile</div></div>
+    <div className="pm-head"><div className="pm-ttl"><i>◆</i>Partners on SKINARIO</div><div className="pm-sub">Tap a name to view the profile</div></div>
     {featured.length>0&&<><div className="pm-lab f">★ Featured partners</div>{row(featured,"l",true)}</>}
     {brands.length>0&&<><div className="pm-lab">Brands</div>{row(brands,"r")}</>}
     {insts.length>0&&<><div className="pm-lab">Institutes</div>{row(insts,"l")}</>}
