@@ -2687,6 +2687,7 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
   const colorIdx={};[...brands,...insts,...featured].sort((a,b)=>nameOf(a).localeCompare(nameOf(b))).forEach((u,i)=>{colorIdx[u.id]=i%PAL.length});
   const pillStyle=(u,isF)=>{if(isF)return undefined;const c=PAL[colorIdx[u.id]||0];return{background:"#fff",borderColor:c[2],borderWidth:2,"--pmc":"#50051B","--pmb":c[2],boxShadow:"0 2px 8px "+c[1]+"99"}};
   const pill=(u,i,isF)=><div key={u.id+"-"+i} style={pillStyle(u,isF)} className={"pm-pill"+(isF?" pm-f":"")} onClick={()=>onOpen&&onOpen(u)} title={nameOf(u)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onOpen&&onOpen(u)}}>
+    {logoOf(u)&&<img className="pm-lg" src={logoOf(u)} alt="" loading="lazy" onError={e=>{e.currentTarget.style.display="none"}}/>}
     <span className="pm-nm">{shortName(u)}</span>
     {isF&&<b className="pm-star">★</b>}
   </div>;
@@ -2721,11 +2722,13 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
       .pm-nm{font-family:"Great Vibes","Brush Script MT","Segoe Script",cursive;font-size:1.7rem;line-height:1.1;color:var(--pmc,#50051B);white-space:nowrap;padding-top:2px}
       .pm-pill.pm-f .pm-nm{color:#7a4a00}
       .pm-pill.pm-f{min-width:176px;border:1.5px solid #C6A15B;background:linear-gradient(135deg,#FFFDF6,#FBF2D9);box-shadow:0 2px 8px rgba(198,161,91,.35)}
+      .pm-lg{width:30px;height:30px;border-radius:50%;object-fit:contain;background:#fff;border:1px solid #EEE7D6;padding:2px;box-sizing:border-box;flex-shrink:0;margin-right:10px}
+      .pm-pill:has(.pm-lg){padding-left:14px}
       .pm-star{position:absolute;top:6px;right:16px;font-size:.62rem;color:#C6A15B;font-weight:400}
       .pm-static{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;-webkit-mask-image:none;mask-image:none;padding:4px 12px}
       .pm-pill{box-sizing:border-box}
       .pm-pill{position:relative}
-      @media(max-width:640px){.pm-pill{min-width:120px;height:50px;padding:4px 22px}.pm-pill.pm-f{min-width:140px}.pm-nm{font-size:1.4rem}}
+      @media(max-width:640px){.pm-pill{min-width:120px;height:50px;padding:4px 22px}.pm-pill.pm-f{min-width:140px}.pm-nm{font-size:1.4rem}.pm-lg{width:26px;height:26px;margin-right:8px}}
       @media(prefers-reduced-motion:reduce){.pm-track{animation:none}.pm-row{overflow-x:auto}}
     `}</style>
     <div className="pm-head"><div className="pm-ttl"><i>◆</i>Partners on SKINARIO</div><div className="pm-sub">Tap a name to view the profile</div></div>
