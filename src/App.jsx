@@ -2646,6 +2646,73 @@ function EventSuggestions({sh,onApproved}){
   </div>;
 }
 
+
+// ═══ PARTNER MARQUEE — brands (scroll right) + institutes (scroll left) + featured layer ═══
+function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
+  const today=new Date().toISOString().split("T")[0];
+  const approved=new Set((vendorApplications||[]).filter(a=>a.status==="approved").map(a=>a.uid));
+  const hasApps=approved.size>0;
+  const logoOf=u=>u.logo||u.photo||"";
+  const nameOf=u=>u.companyName||u.name||"";
+  const bad=u=>u.disabled||u.suspended||u.hidden||u.banned||u.directoryHidden;
+  const feat=new Set((sponsorPlacements||[]).filter(p=>p.status==="active"&&p.placementType==="vendor_featured"&&(!p.endDate||p.endDate>=today)&&(!p.expiry||String(p.expiry).slice(0,10)>=today)).map(p=>p.vendorId));
+  const base=(allUsers||[]).filter(u=>logoOf(u)&&nameOf(u)&&!bad(u));
+  const pick=type=>{
+    const all=base.filter(u=>{const a=normalizeAccountType(u.accountType||"");return type==="inst"?a==="institute":(a==="vendor"||a==="brand")});
+    const ok=hasApps?all.filter(u=>approved.has(u.id)||feat.has(u.id)):all;
+    return (ok.length?ok:all).filter(u=>!feat.has(u.id));   // featured partners get their own gold row
+  };
+  const brands=pick("brand"),insts=pick("inst");
+  const featured=base.filter(u=>feat.has(u.id));
+  if(!brands.length&&!insts.length)return null;
+  const pill=(u,i,isF)=><div key={u.id+"-"+i} className={"pm-pill"+(isF?" pm-f":"")} onClick={()=>onOpen&&onOpen(u)} title={nameOf(u)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onOpen&&onOpen(u)}}>
+    <img src={logoOf(u)} alt={nameOf(u)} loading="lazy" onError={e=>{e.currentTarget.style.display="none";e.currentTarget.nextSibling.style.display="block"}}/>
+    <span className="pm-nm" style={{display:"none"}}>{nameOf(u)}</span>
+    {isF&&<b className="pm-star">★</b>}
+  </div>;
+  const row=(list,dir,isF)=>{
+    if(!list.length)return null;
+    if(isF&&list.length<=3)return<div className="pm-row pm-static">{list.map((u,i)=>pill(u,i,true))}</div>;   // few featured partners: show still, centred
+    let seq=list;while(seq.length<8)seq=seq.concat(list);   // enough items to fill a wide screen
+    const dur=Math.max(28,seq.length*(isF?5:3.6));
+    return<div className="pm-row"><div className={"pm-track "+dir} style={{animationDuration:dur+"s"}}>
+      {seq.map((u,i)=>pill(u,i,isF))}{seq.map((u,i)=>pill(u,i+1000,isF))}
+    </div></div>;
+  };
+  return<div className="pm-wrap">
+    <style>{`
+      .pm-wrap{background:#fff;border:1px solid #E8E5E1;border-radius:14px;padding:14px 0 12px;margin:14px 0;overflow:hidden;box-shadow:0 1px 3px rgba(55,0,17,.06)}
+      .pm-head{display:flex;align-items:center;justify-content:space-between;padding:0 18px 10px;gap:8px;flex-wrap:wrap}
+      .pm-ttl{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#50051B}
+      .pm-ttl i{font-style:normal;color:#C6A15B;margin-right:6px}
+      .pm-sub{font-size:.7rem;color:#9a9390}
+      .pm-lab{font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8a7a52;padding:2px 18px 6px}
+      .pm-lab.f{color:#9a6b00}
+      .pm-row{overflow:hidden;padding:4px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+      .pm-track{display:flex;gap:12px;width:max-content;animation:pmL linear infinite}
+      .pm-track.r{animation-name:pmR}
+      .pm-row:hover .pm-track{animation-play-state:paused}
+      @keyframes pmL{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+      @keyframes pmR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+      .pm-pill{flex:0 0 auto;width:150px;height:58px;border-radius:999px;background:#fff;border:1px solid #E6D9B8;display:flex;align-items:center;justify-content:center;padding:8px 20px;cursor:pointer;box-shadow:0 1px 2px rgba(55,0,17,.05);transition:transform .15s,box-shadow .15s,border-color .15s}
+      .pm-pill:hover{transform:translateY(-2px);border-color:#C6A15B;box-shadow:0 6px 14px rgba(80,5,27,.14)}
+      .pm-pill img{max-width:100%;max-height:34px;object-fit:contain}
+      .pm-nm{font-size:.74rem;font-weight:700;color:#50051B;text-align:center;line-height:1.15}
+      .pm-pill.pm-f{width:176px;border:1.5px solid #C6A15B;background:linear-gradient(135deg,#FFFDF6,#FBF2D9);box-shadow:0 2px 8px rgba(198,161,91,.35)}
+      .pm-star{position:absolute;top:6px;right:16px;font-size:.62rem;color:#C6A15B;font-weight:400}
+      .pm-static{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;-webkit-mask-image:none;mask-image:none;padding:4px 12px}
+      .pm-pill{box-sizing:border-box}
+      .pm-pill{position:relative}
+      @media(max-width:640px){.pm-pill{width:124px;height:50px}.pm-pill.pm-f{width:144px}.pm-pill img{max-height:28px}}
+      @media(prefers-reduced-motion:reduce){.pm-track{animation:none}.pm-row{overflow-x:auto}}
+    `}</style>
+    <div className="pm-head"><div className="pm-ttl"><i>◆</i>Partners on SKINARIO</div><div className="pm-sub">Tap a logo to view the profile</div></div>
+    {featured.length>0&&<><div className="pm-lab f">★ Featured partners</div>{row(featured,"l",true)}</>}
+    {brands.length>0&&<><div className="pm-lab">Brands</div>{row(brands,"r")}</>}
+    {insts.length>0&&<><div className="pm-lab">Institutes</div>{row(insts,"l")}</>}
+  </div>;
+}
+
 export default function App(){
   const[au,setAu]=useState(null);const[prof,setProf]=useState(null);const[scr,setScr]=useState("loading");const[pg,setPg]=useState("home");
   const[publicQuiz,setPublicQuiz]=useState(null);
@@ -6410,6 +6477,8 @@ ${forDownload
           <button className="dark" onClick={()=>go("advisor")}><span className="hm-tagpill">BETA</span><SkIc n="sparkles" s={16}/>AI Advisor</button>
         </div>
 
+        <PartnerMarquee allUsers={allUsers} vendorApplications={vendorApplications} sponsorPlacements={sponsorPlacements} onOpen={u=>{setDirTab(normalizeAccountType(u.accountType||"")==="institute"?"institutes":"vendors");setVendorFilter("all");setPg("vendors");setSelVendor(u)}}/>
+
         {/* ═══ PERFORMANCE & CONTRIBUTION CARDS ═══ */}
         <div className="hm-stats">
           <div className="hm-stat hm-split click" onClick={()=>go("quiz")} role="button">
@@ -8634,6 +8703,7 @@ ${forDownload
             <button onClick={()=>{setDirTab("vendors");setVendorFilter("all");}} style={dirTab==="vendors"?T.btn:T.btnO}>🏭 Vendors & Brands</button>
             <button onClick={()=>{setDirTab("institutes");setVendorFilter("all");}} style={dirTab==="institutes"?T.btn:T.btnO}>🎓 Institutes</button>
           </div>
+          <PartnerMarquee allUsers={allUsers} vendorApplications={vendorApplications} sponsorPlacements={sponsorPlacements} onOpen={u=>setSelVendor(u)}/>
 
           {/* Search + filter */}
           <div style={{display:"flex",gap:10,marginBottom:14,flexWrap:"wrap"}}>
