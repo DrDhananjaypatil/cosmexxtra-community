@@ -122,6 +122,20 @@ service cloud.firestore {
     function clinicRoleIn(clinicId, roles) {
       return isClinicStaff(clinicId) && clinicStaffDoc(clinicId).get('role', '') in roles;
     }
+    // The owner's own list of who may approve (Settings → Clinic Setup → Finance setup → Who can approve):
+    // clinics/{id}/financeSetup/approvers has one array of staff uids per kind: voucher, discount, po, supply, apptRemoval, apptCompleted, settlement.
+    // A kind that is missing from the document means "no list chosen" and the role rules apply as before.
+    function approverListed(clinicId, kind) {
+      return isClinicStaff(clinicId)
+        && exists(/databases/$(database)/documents/clinics/$(clinicId)/financeSetup/approvers)
+        && (kind in get(/databases/$(database)/documents/clinics/$(clinicId)/financeSetup/approvers).data)
+        && request.auth.uid in get(/databases/$(database)/documents/clinics/$(clinicId)/financeSetup/approvers).data[kind];
+    }
+    // AI voice agent switched ON for this clinic by the Developer (voiceAgentConfig is Developer-only, so a clinic cannot switch itself on).
+    function voiceOn(clinicId) {
+      return exists(/databases/$(database)/documents/voiceAgentConfig/$(clinicId))
+        && get(/databases/$(database)/documents/voiceAgentConfig/$(clinicId)).data.get('enabled', false) == true;
+    }
 
     // ── PACKAGE VALIDITY ─────────────────────────────────────────────
     // Today's date as 'YYYY-MM-DD' in Indian time (UTC+5:30), to compare with a package's validUntil string.
@@ -462,6 +476,12 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
       allow update: if isAdmin() || (isSignedIn() && onlyChangedTo(['attendees','updatedAt']));
     }
+    // Event suggestions found by the weekly agent (written by firebase-admin, which bypasses rules).
+    // Only admins can read, approve (update) or reject (delete) them.
+    match /eventSuggestions/{docId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin();
+    }
     match /news/{docId} {
       allow read: if isSignedIn();
       allow create, delete: if isAdmin();
@@ -598,6 +618,11 @@ service cloud.firestore {
     //    publicly, without loosening platformSettings' auth requirement for
     //    everything else stored there. Written by DeveloperPage.jsx's
     //    BetaProgramPanel; changeHistory is its append-only audit log. ─────
+    // Developer security-checkup log (Developer mode → Security checkups): when each weekly / monthly / yearly check was last done. Developer only.
+    match /platformSecurity/{docId} {
+      allow read, write: if isAdmin();
+    }
+
     match /platformConfig/{configId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -630,6 +655,37 @@ service cloud.firestore {
     //    and platform-wide.
     match /aiUsageLog/{docId} {
       allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ── AI credits (1 credit = ₹1) — see functions/aiCreditsCore.js ─────
+    //    The wallet, its statement and month totals are written ONLY by Cloud
+    //    Functions (top-ups by the Developer through a callable, charges by the
+    //    AI functions). The clinic owner/admin can read their own clinic's.
+    match /aiWallets/{clinicId} {
+      allow read: if isAdmin() || clinicRoleIn(clinicId, ['owner', 'admin']);
+      allow write: if false;
+      match /ledger/{entryId} {
+        allow read: if isAdmin() || clinicRoleIn(clinicId, ['owner', 'admin']);
+        allow write: if false;
+      }
+      match /months/{monthId} {
+        allow read: if isAdmin() || clinicRoleIn(clinicId, ['owner', 'admin']);
+        allow write: if false;
+      }
+    }
+    // Price list: anyone signed in may read it (the clinic page shows prices); only the server writes it.
+    match /aiPricing/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+      match /history/{h} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
+    // Top-up requests: created by the aiCreditsRequestTopup function; the owner sees their own clinic's.
+    match /aiTopupRequests/{requestId} {
+      allow read: if isAdmin() || (isSignedIn() && clinicRoleIn(resource.data.clinicId, ['owner']));
       allow write: if false;
     }
 
@@ -675,6 +731,11 @@ service cloud.firestore {
       allow update: if (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role == 'owner'
                         && !request.resource.data.diff(resource.data).affectedKeys()
                              .hasAny(['pharmacyMode', 'pharmacyOwnerUid', 'pharmacyOwnerName', 'pharmacyCharge', 'pharmacySince'])
+                        // Skin Analysis and its AI observation are limited access: only the Developer team may switch them on or off.
+                        && request.resource.data.get('featureFlags', {}).get('skinAnalysis', false)
+                             == resource.data.get('featureFlags', {}).get('skinAnalysis', false)
+                        && request.resource.data.get('featureFlags', {}).get('skinAi', false)
+                             == resource.data.get('featureFlags', {}).get('skinAi', false)
                         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['abdmFacility'])
                             || (resource.data.get('abdmFacility', {}).get('verified', false) != true
                                 && request.resource.data.get('abdmFacility', {}).get('verified', false) != true)))
@@ -761,7 +822,8 @@ service cloud.firestore {
       //    any clinic staff can read the history for transparency.
       match /purchaseEditLog/{logId} {
         allow read: if isClinicStaff(clinicId) || isAdmin();
-        allow create: if isAdmin() || (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role == 'owner');
+        // Owner, Director and Admin may all correct a purchase (lib/purchaseEditAccess.js), so all three may write its history line.
+        allow create: if isAdmin() || (isClinicStaff(clinicId) && clinicStaffDoc(clinicId).role in ['owner', 'director', 'admin']);
         allow update, delete: if isAdmin();
       }
 
@@ -927,6 +989,12 @@ service cloud.firestore {
         allow read: if isClinicStaff(clinicId) || isAdmin();
         allow write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
       }
+      // Money moved between the clinic's own accounts (cash deposited in bank, cash drawn from bank). Voided with a reason, never deleted.
+      match /accountTransfers/{docId} {
+        allow read: if isClinicStaff(clinicId) || isAdmin();
+        allow create, update: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance']) || isAdmin();
+        allow delete: if isAdmin();
+      }
       // GST paid / adjusted against GST calculated (Finance → GST). Everyone in the clinic may read;
       // only the finance roles may record. Own collection so the catch-all below does not open it to all staff.
       match /gstPayments/{docId} {
@@ -987,8 +1055,16 @@ service cloud.firestore {
       match /payrollAttendance/{entryId=**} {
         allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager', 'frontdesk']) || isAdmin();
       }
+      // A staff member can OPEN one profile by its id (to see their own incentive rate on the Targets card and My Page); they cannot list them.
+      match /commissionProfiles/{profileId} {
+        allow get: if isClinicStaff(clinicId);
+      }
       match /commissionProfiles/{profileId=**} {
         allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager']) || isAdmin();
+      }
+      // ...and only their OWN month assignment (document id is "{staffId}_{YYYY-MM}").
+      match /commissionAssignments/{entryId} {
+        allow get: if isClinicStaff(clinicId) && entryId.matches(request.auth.uid + '_.*');
       }
       match /commissionAssignments/{entryId=**} {
         allow read, write: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager']) || isAdmin();
@@ -1028,8 +1104,18 @@ service cloud.firestore {
                       || (isClinicStaff(clinicId) && !('abha' in request.resource.data));
         allow update: if isAdmin()
                       || (isClinicStaff(clinicId)
-                          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['abha']));
-        allow delete: if hasClinicPermission(clinicId, 'patients', 'delete');
+                          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['abha'])
+                          // Relationship Manager: front desk may assign only a patient who has none yet; changing an existing one is management only.
+                          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['careManagerId', 'careManagerName', 'careManagerAssignedAt', 'careManagerAssignedBy'])
+                              || clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head'])
+                              || (clinicRoleIn(clinicId, ['frontdesk']) && resource.data.get('careManagerId', null) == null)));
+        // Deleting a patient goes only through the owner-only server function patientDelete (it checks nothing is attached and keeps an audit record).
+        allow delete: if isAdmin();
+      }
+      // Audit trail of deleted patients: the clinic owner can read it; only the server writes it.
+      match /patientDeletions/{delId} {
+        allow read: if clinicRoleIn(clinicId, ['owner']) || isAdmin();
+        allow write: if false;
       }
       match /patients/{patientId}/{sub=**} {
         allow read, write: if isClinicStaff(clinicId) || isAdmin();
@@ -1070,6 +1156,7 @@ service cloud.firestore {
       match /purchaseOrders/{poId} {
         function canApprovePO(clinicId) {
           return clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head'])
+            || approverListed(clinicId, 'po')
             || (isPharmacyOwner(clinicId)
                 && get(/databases/$(database)/documents/clinics/$(clinicId)).data.get('pharmacyOwnerCanApprovePO', false) == true);
         }
@@ -1117,7 +1204,8 @@ service cloud.firestore {
         // Read: only people with approval authority (Owner, Admin, Director, Center Head). The person who asked finds
         // out through the INVOICE's status (discount invoices) or the APPOINTMENT's package-activation note.
         allow read: if isAdmin()
-          || clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head']);
+          || clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head'])
+          || approverListed(clinicId, 'discount');
         // Create: any clinic staff can ask. PACKAGE ACTIVATION requests (type 'package-activation') must start as
         // 'pending' — only Owner / Admin / Center Head / Director may record one that is already approved (an
         // activation they did themselves), so nobody can forge an approval in the trail.
@@ -1134,6 +1222,7 @@ service cloud.firestore {
           || clinicRoleIn(clinicId, ['owner'])
           || (clinicRoleIn(clinicId, ['center-head']) && resource.data.get('requestedPct', 0) <= 50)
           || (clinicRoleIn(clinicId, ['admin', 'director']) && resource.data.get('requestedPct', 0) <= 25)
+          || (approverListed(clinicId, 'discount') && resource.data.get('requestedPct', 0) <= 25)
           || (clinicRoleIn(clinicId, ['owner', 'admin', 'center-head'])
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['patientId', 'mergedFromPatientId', 'updatedAt']));
         allow delete: if isAdmin();
@@ -1154,6 +1243,23 @@ service cloud.firestore {
       }
       match /packages/{pkgId}/{sub=**} {
         allow read, write: if isClinicStaff(clinicId) || isAdmin();
+      }
+
+      // ── PATIENT SETTLEMENTS (package cancellation / refund letters). The owner, and anyone the owner ticked under 'Who can approve → Patient settlement',
+      // may read, create and change them. Admin / centre head / director / finance may only RAISE a request (it must start as 'requested'),
+      // and read the requests they raised themselves. Never deleted from the app.
+      match /settlements/{sid} {
+        function settlementUser(clinicId) { return clinicRoleIn(clinicId, ['owner']) || approverListed(clinicId, 'settlement'); }
+        allow read: if settlementUser(clinicId)
+                    || (isClinicStaff(clinicId) && resource.data.get('requestedBy', '') == request.auth.uid)
+                    || isAdmin();
+        allow create: if settlementUser(clinicId)
+                      || (clinicRoleIn(clinicId, ['admin', 'center-head', 'director', 'finance'])
+                          && request.resource.data.status == 'requested'
+                          && request.resource.data.requestedBy == request.auth.uid)
+                      || isAdmin();
+        allow update: if settlementUser(clinicId) || isAdmin();
+        allow delete: if isAdmin();
       }
 
       // Director Cash add-on: only Owner / Admin / Center Head / Director. Entries are voided, never deleted.
@@ -1180,6 +1286,8 @@ service cloud.firestore {
         // The owner's choices in Settings → Clinic Setup → Finance setup (financeSetup/vouchers). Missing document = defaults.
         function vsPath() { return /databases/$(database)/documents/clinics/$(clinicId)/financeSetup/vouchers; }
         function approvers() { return (exists(vsPath()) && get(vsPath()).data.get('directorApproves', true) == false) ? ['owner'] : ['owner', 'director']; }
+        // the owner's role rule, or a person the owner ticked in 'Who can approve'
+        function canApproveV(clinicId) { return clinicRoleIn(clinicId, approvers()) || approverListed(clinicId, 'voucher'); }
         function settlers() { return ['owner'].concat(exists(vsPath()) ? get(vsPath()).data.get('settlerRoles', ['admin', 'center-head', 'finance']) : ['admin', 'center-head', 'finance']); }
         function smallLimit() { return exists(vsPath()) ? get(vsPath()).data.get('autoApproveBelow', 0) : 0; }
         allow read: if clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance'])
@@ -1191,12 +1299,12 @@ service cloud.firestore {
                           && request.resource.data.get('paidAmount', 0) == 0
                           && (request.resource.data.status == 'pending-approval'
                               || (request.resource.data.status == 'approved'
-                                  && (clinicRoleIn(clinicId, approvers())
+                                  && (canApproveV(clinicId)
                                       || (smallLimit() > 0 && request.resource.data.amount <= smallLimit() && clinicRoleIn(clinicId, ['admin', 'center-head', 'finance']))))))
                       || isAdmin();
         allow update: if isAdmin()
           // approve / reject (owner, director) — only from 'pending-approval'
-          || (clinicRoleIn(clinicId, approvers()) && resource.data.status == 'pending-approval'
+          || (canApproveV(clinicId) && resource.data.status == 'pending-approval'
               && request.resource.data.status in ['approved', 'rejected']
               && request.resource.data.amount == resource.data.amount)
           // cancel (owner), only while nothing is paid
@@ -1231,7 +1339,11 @@ service cloud.firestore {
       // Finance setup (Settings → Clinic Setup → Finance setup): voucher rules. Everyone on the team reads it (the screens need it); only owner / director change it.
       match /financeSetup/{docId} {
         allow read: if isClinicStaff(clinicId) || isAdmin();
-        allow create, update: if clinicRoleIn(clinicId, ['owner', 'director']) || isAdmin();
+        // 'approvers' (who may approve what) is the owner's alone; the other finance settings stay open to owner and director
+        allow create, update: if (docId != 'approvers' && clinicRoleIn(clinicId, ['owner', 'director']))
+                              || (docId in ['settlement', 'settlementTemplates', 'settlementCounter'] && approverListed(clinicId, 'settlement'))
+                              || (docId == 'approvers' && clinicRoleIn(clinicId, ['owner']))
+                              || isAdmin();
         allow delete: if isAdmin();
       }
       // AI Clinic Director chat history (CEO Mode → AI → Ask AI). Private: each person reads and manages only their own questions.
@@ -1254,6 +1366,41 @@ service cloud.firestore {
                           && get(/databases/$(database)/documents/clinics/$(clinicId)).data.get('featureFlags', {}).get('companyMode', false) == true)
                       || isAdmin();
       }
+      // ── SKIN ANALYSIS (Patient profile → Skin analysis). Limited access: works only while the Developer has switched the
+      // clinic's `skinAnalysis` flag on (missing flag = OFF). Who may view / capture / grade follows the staff record's
+      // permissions.skinAnalysis when the owner has ticked it; otherwise the role default (owner, admin, director, centre head,
+      // doctor). Photos live in Storage (storage.rules has the matching block). Listed in the catch-all exclusion below.
+      match /skinAnalyses/{analysisId} {
+        function skinFlagOn() {
+          return get(/databases/$(database)/documents/clinics/$(clinicId)).data.get('featureFlags', {}).get('skinAnalysis', false) == true;
+        }
+        function skinCan(action) {
+          let s = clinicStaffDoc(clinicId);
+          let mine = s.get('permissions', {}).get('skinAnalysis', null);
+          return s.get('role', '') == 'owner'
+            || (mine != null && mine.get(action, false) == true)
+            || (mine == null && s.get('role', '') in ['admin', 'director', 'center-head', 'doctor']);
+        }
+        allow read: if isAdmin()
+                    || (isClinicStaff(clinicId) && skinFlagOn() && (skinCan('view') || skinCan('capture') || skinCan('grade')));
+        // New capture: must name the person saving it, carry the photo consent, and start as 'captured'.
+        allow create: if isClinicStaff(clinicId) && skinFlagOn() && skinCan('capture')
+                      && request.resource.data.capturedBy.uid == request.auth.uid
+                      && request.resource.data.patientId is string
+                      && request.resource.data.consent.photos == true
+                      && request.resource.data.status == 'captured';
+        // Grading and the patient report: only these fields change, and whoever changes grades or the report names themselves.
+        // Photos, consent and the AI observation can never be edited from the app (the AI observation is written only by
+        // the server function skinAiObservation, which bypasses these rules).
+        allow update: if isClinicStaff(clinicId) && skinFlagOn() && skinCan('grade')
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['grading', 'gradingHistory', 'status', 'updatedAt', 'report'])
+                      && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['grading'])
+                          || request.resource.data.grading.gradedBy.uid == request.auth.uid)
+                      && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['report'])
+                          || request.resource.data.report.updatedBy.uid == request.auth.uid);
+        allow delete: if isAdmin() || clinicRoleIn(clinicId, ['owner', 'admin']);
+      }
+
       // TDS (Finance → TDS). Payees with PAN, one record per deduction, and challans paid to the government.
       // Finance-type roles read and record deductions; only the owner and the roles chosen in Finance setup (financeSetup/tds.depositRoles) record a deposit.
       match /payees/{payeeId} {
@@ -1303,6 +1450,43 @@ service cloud.firestore {
         allow delete: if isAdmin();
       }
 
+      // ── AI VOICE CALLING AGENT ─────────────────────────────────────────
+      // Only works for a clinic the Developer has switched on (voiceAgentConfig/{clinicId}.enabled). The call log, tasks and usage are
+      // written by the server only (Admin SDK bypasses these rules), so the app can never fake a call or reset the minutes.
+      // Listed in the catch-all exclusion below so the open catch-all does not apply to them.
+      // What the clinic fills in (timings, doctors, services, FAQs, rules): owner / admin / director / centre head edit; front desk may read.
+      match /voiceSetup/{docId} {
+        allow read: if isAdmin() || (voiceOn(clinicId) && clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'frontdesk']));
+        // Clinic owners may save the form, but never touch the server-written sync fields (kbVersion, lastSyncedAt, syncStatus).
+        allow create: if isAdmin()
+          || (voiceOn(clinicId) && clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head'])
+              && !request.resource.data.keys().hasAny(['kbVersion', 'lastSyncedAt', 'syncStatus']));
+        allow update: if isAdmin()
+          || (voiceOn(clinicId) && clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head'])
+              && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['kbVersion', 'lastSyncedAt', 'syncStatus']));
+        allow delete: if isAdmin();
+      }
+      match /voiceCalls/{callId} {
+        allow read: if isAdmin() || (voiceOn(clinicId) && clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'frontdesk']));
+        allow write: if false;
+      }
+      // "Needs a human" callbacks: created by the server; reception may only mark progress, never edit what the patient said.
+      match /voiceTasks/{taskId} {
+        allow read: if isAdmin() || (voiceOn(clinicId) && clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'frontdesk']));
+        allow update: if isAdmin()
+          || (voiceOn(clinicId) && clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'frontdesk'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'assignedTo', 'doneAt', 'doneBy', 'note', 'updatedAt'])
+              && request.resource.data.status in ['open', 'in-progress', 'done']);
+        allow create, delete: if false;
+      }
+      match /voiceUsage/{monthId} {
+        allow read: if isAdmin() || clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head']);
+        allow write: if false;
+      }
+      match /voiceIdem/{key} {
+        allow read, write: if false;
+      }
+
       // Catch-all for the remaining clinic collections not yet built as their
       // own rule (rooms, consultations, packages, procedureExecutions, ...) —
       // any clinic staff can read/write these for now.
@@ -1318,13 +1502,14 @@ service cloud.firestore {
         allow read, write: if isAdmin();
         allow read, write: if isClinicStaff(clinicId)
           && !(coll in ['payments', 'expenses', 'financeLedger', 'financeEntries', 'financeEntryAuditLog',
-                        'expenseAuditLog', 'misEntries', 'accounts', 'salesTargets', 'vendorPayments',
+                        'expenseAuditLog', 'misEntries', 'accounts', 'accountTransfers', 'salesTargets', 'vendorPayments',
                         'payrollRuns', 'offAdjustments', 'payrollAttendance', 'commissionProfiles',
                         'commissionAssignments', 'customIncentives', 'customIncentiveAwards',
                         'hrRules', 'commonOffs', 'employeeMonths', 'kpiScores', 'teamBoard', 'payslips', 'pharmacySettlementReceipts',
                         'staff', 'aiInsights', 'instagramAuth', 'metaAdInsights', 'subscriptionHistory',
                         'patients', 'appointments', 'invoices', 'inventory', 'inventoryLedger',
-                        'purchaseOrders', 'vendorInvoices', 'vendorReturns', 'discountApprovals', 'uhidCounter', 'gstPayments', 'packages', 'directorCash', 'supplyRequests', 'centreNetwork', 'sharedPatients', 'sharedVisitNotes', 'sharedVisits', 'centreVisits', 'budgets', 'vouchers', 'voucherSettlements', 'voucherCounters', 'financeSetup', 'aiChats', 'companyRecords', 'payees', 'tdsEntries', 'tdsDeposits']);
+                        'purchaseOrders', 'vendorInvoices', 'vendorReturns', 'discountApprovals', 'uhidCounter', 'gstPayments', 'packages', 'directorCash', 'supplyRequests', 'centreNetwork', 'sharedPatients', 'sharedVisitNotes', 'sharedVisits', 'centreVisits', 'budgets', 'vouchers', 'voucherSettlements', 'voucherCounters', 'financeSetup', 'aiChats', 'settlements', 'companyRecords', 'payees', 'tdsEntries', 'tdsDeposits',
+                        'voiceSetup', 'voiceCalls', 'voiceTasks', 'voiceUsage', 'voiceIdem', 'skinAnalyses']);
       }
     }
 
@@ -1557,6 +1742,34 @@ service cloud.firestore {
         allow delete: if isAdmin();
       }
 
+      // Per month: does the pharmacy count the clinic directors' and owner's incentive on pharmacy sales? Decided by the pharmacy owner
+      // while the month is open; frozen once the month is settled. No record for a month means counted.
+      match /incentiveOptions/{ym} {
+        allow read: if isPharmacyMember(clinicId) || isClinicViewer(clinicId)
+                    || clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager'])
+                    || isAdmin();
+        allow create, update: if isPharmacyOwner(clinicId)
+                    && request.resource.data.month == ym
+                    && request.resource.data.includeDirectors is bool
+                    && !pharmacyMonthLocked(clinicId, ym);
+        allow delete: if isAdmin();
+      }
+
+      // Each employee's OWN pharmacy bills ({staffId}_{YYYY-MM}) for "My pharmacy sales" on My Page. Employees cannot read the pharmacy's
+      // invoices, so the pharmacy owner's (or clinic owner's) Settlement screen saves this copy. A person reads only their own; managers read all.
+      match /staffSales/{docId} {
+        allow read: if isPharmacyOwner(clinicId)
+                    || (isClinicStaff(clinicId) && resource.data.staffId == request.auth.uid)
+                    || clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head', 'finance', 'payroll-manager'])
+                    || isAdmin();
+        allow create, update: if (isPharmacyOwner(clinicId) || isClinicOwnerRole(clinicId))
+                    && request.resource.data.staffId is string
+                    && request.resource.data.month is string
+                    && docId == request.resource.data.staffId + '_' + request.resource.data.month
+                    && !pharmacyMonthLocked(clinicId, request.resource.data.month);
+        allow delete: if isAdmin();
+      }
+
       // STAFF PAYMENT PLAN (which clinic staff also work at the pharmacy, and the % of their time): one side proposes,
       // the OTHER side agrees. Versions are never edited or deleted.
       match /staffPlans/{planId} {
@@ -1618,7 +1831,16 @@ service cloud.firestore {
           || (isClinicOwnerRole(clinicId)
               && resource.data.status == 'active'
               && resource.data.get('clinicExpenseId', null) == null
-              && onlyChangedTo(['clinicExpenseId', 'clinicPostedAt', 'clinicPostedBy']));
+              && onlyChangedTo(['clinicExpenseId', 'clinicPostedAt', 'clinicPostedBy']))
+          // The OTHER side approves a one-off payment that is waiting for review (pharmacy owner approves the clinic's, clinic owner the pharmacy's).
+          || (((resource.data.get('createdBySide', '') == 'clinic' && isPharmacyOwner(clinicId))
+               || (resource.data.get('createdBySide', '') == 'pharmacy' && isClinicOwnerRole(clinicId)))
+              && resource.data.status == 'active'
+              && resource.data.get('oneOff', false) == true
+              && resource.data.get('reviewStatus', 'approved') == 'pending'
+              && !pharmacyMonthLocked(clinicId, resource.data.month)
+              && request.resource.data.reviewStatus == 'approved'
+              && onlyChangedTo(['reviewStatus', 'reviewedAt', 'reviewedBy', 'reviewedByName']));
         allow delete: if isAdmin();
       }
 
@@ -1795,6 +2017,14 @@ service cloud.firestore {
               && onlyChangedTo(['status', 'cancelReason', 'cancelledAt', 'cancelledBy', 'cancelledByName']));
         allow delete: if isAdmin();
       }
+    }
+
+    // ── AI voice agent — Developer-only switches and limits (on/off, pause, agent id, minute cap, calling hours) ──
+    // The server reads this with the Admin SDK and trusts nothing else. The owner / admin of a clinic may READ their own
+    // clinic's document (to show status); only the Developer can change it. The document '_global' holds the pause-everything switch.
+    match /voiceAgentConfig/{cfgId} {
+      allow read: if isAdmin() || (cfgId != '_global' && clinicRoleIn(cfgId, ['owner', 'admin', 'director', 'center-head', 'frontdesk']));
+      allow write: if isAdmin();
     }
 
     // Default deny for anything not explicitly listed above

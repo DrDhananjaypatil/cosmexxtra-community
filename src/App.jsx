@@ -2613,6 +2613,39 @@ function WhatsAppQuizPost({quiz,onClose,sh}){
   </div>);
 }
 
+
+// ═══ EVENT SUGGESTIONS — events found by the agent, approved by admin ═══
+function EventSuggestions({sh,onApproved}){
+  const[list,setList]=useState(null);
+  const[busy,setBusy]=useState("");
+  const load=async()=>{const l=await fbGetAll("eventSuggestions","createdAt","desc",100);setList(l.filter(x=>x.status!=="approved"))};
+  useEffect(()=>{load()},[]);
+  const approve=async s=>{
+    setBusy(s.id);
+    const{id,status,source,createdAt,updatedAt,...ev}=s;
+    const nid=await fbAdd("events",{...ev,attendees:[],autoFound:true});
+    if(nid){await fbDel("eventSuggestions",s.id);sh("✅ Published to Events");onApproved&&onApproved();await load()}else sh("Could not publish");
+    setBusy("");
+  };
+  const reject=async s=>{setBusy(s.id);await fbDel("eventSuggestions",s.id);setBusy("");await load()};
+  if(list===null)return<div style={{fontSize:".8rem",color:T.mute,marginBottom:10}}>Loading suggestions…</div>;
+  if(!list.length)return<div style={{fontSize:".8rem",color:T.mute,marginBottom:12,padding:"8px 12px",background:"#FAF8F5",borderRadius:8}}>🤖 No new suggested events. The agent searches every Monday.</div>;
+  return<div style={{marginBottom:16,border:"1px solid #C6A15B",borderRadius:12,background:"#FFFBF0",padding:12}}>
+    <div style={{fontWeight:700,fontSize:".9rem",color:"#50051B",marginBottom:2}}>🤖 Suggested events ({list.length})</div>
+    <div style={{fontSize:".72rem",color:T.mute,marginBottom:8}}>Found on the web by the agent. Open the source link to check the date before approving.</div>
+    {list.map(s=><div key={s.id} style={{padding:"10px 0",borderTop:"1px solid #F0E6C8"}}>
+      <div style={{fontWeight:600,fontSize:".86rem"}}>{s.title}</div>
+      <div style={{fontSize:".75rem",color:T.mute,margin:"2px 0 4px"}}>📅 {s.date}{s.endDate&&s.endDate!==s.date?" → "+s.endDate:""} · 📍 {s.location||"—"} · {s.cat}{s.organizer?" · "+s.organizer:""}</div>
+      <div style={{fontSize:".76rem",marginBottom:6}}>{(s.body||"").slice(0,220)}{(s.body||"").length>220?"…":""}</div>
+      <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+        <a href={s.regUrl} target="_blank" rel="noopener noreferrer" style={{...T.btnO,...T.btnSm,textDecoration:"none"}}>🔗 Check source</a>
+        <button disabled={busy===s.id} onClick={()=>approve(s)} style={{...T.btn,...T.btnSm}}>✅ Publish</button>
+        <button disabled={busy===s.id} onClick={()=>reject(s)} style={{...T.btnO,...T.btnSm,color:"#B3261E"}}>✕ Reject</button>
+      </div>
+    </div>)}
+  </div>;
+}
+
 export default function App(){
   const[au,setAu]=useState(null);const[prof,setProf]=useState(null);const[scr,setScr]=useState("loading");const[pg,setPg]=useState("home");
   const[publicQuiz,setPublicQuiz]=useState(null);
@@ -13181,7 +13214,7 @@ ${forDownload
           :<><div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}><span style={{color:T.mute}}>{videos.length}</span><button onClick={()=>setEdForm({type:"videos",data:{icon:"🎥",free:true,cat:TOPICS[0]},editing:false})} style={T.btn}>+ New</button></div>
           {videos.map(v=><div key={v.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 0",borderBottom:"1px solid "+T.border}}><div><div style={{fontWeight:500,fontSize:".88rem"}}>{v.title||v.t}</div><div style={{fontSize:".72rem",color:T.mute}}>{v.cat} · {v.free?"Free":"Premium"}</div></div><div style={{display:"flex",gap:4}}><button onClick={()=>setIgPost({item:v,type:"video"})} style={{...T.btnO,...T.btnSm}} title="Generate Instagram post">📸 IG</button><button onClick={()=>setEdForm({type:"videos",data:{...v},editing:true})} style={{...T.btnO,...T.btnSm}}>Edit</button><button onClick={()=>deleteContent("videos",v.id,v.title||v.t)} style={T.btnDanger}>Del</button></div></div>)}</>}</div>}
         {aTab==="events"&&<div style={T.card}>{edForm?.type==="events"?<AdminForm type="Event" edForm={edForm} setEdForm={setEdForm} fields={[["title","Event title"],["cat","Category","select",["Conference","Workshop","Masterclass","Webinar","Product Launch","Course Deadline","Other"]],["date","Start date","date"],["endDate","End date (leave blank for single-day event)","date"],["time","Time (e.g. '10:00 AM - 4:00 PM IST')"],["location","Location (or 'Online')"],["organizer","Organizer / Host"],["banner","Banner image","image"],["body","Description","textarea"],["speakers","Speakers (comma-separated)","textarea"],["sponsor","Sponsored by (e.g. 'Sun Pharma') — leave blank if not sponsored"],["sponsorLogo","Sponsor logo image","image"],["regType","Registration type","select",["internal","external"]],["regUrl","External registration URL (if regType is external)"],["regCta","CTA button text (e.g. 'Buy ticket', 'Register on Eventbrite')"],["publisherUid","Post on behalf of (event owner)","userSelect"],["pricingType","Pricing","select",["free","paid"]],["price","Price (₹) — only if paid"],["memberDiscount","Member discount % (e.g. 20)"],["earlyBirdPrice","Early bird price (₹) — optional"]]} onSave={()=>saveContent("events")}/>
-          :<><div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}><span style={{color:T.mute}}>{events.length} events</span><button onClick={()=>setEdForm({type:"events",data:{cat:"Conference",regType:"internal"},editing:false})} style={T.btn}>+ New event</button></div>
+          :<><EventSuggestions sh={sh} onApproved={loadData}/><div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}><span style={{color:T.mute}}>{events.length} events</span><button onClick={()=>setEdForm({type:"events",data:{cat:"Conference",regType:"internal"},editing:false})} style={T.btn}>+ New event</button></div>
           {events.length===0&&<p style={{color:T.mute,fontSize:".85rem",padding:"12px 0"}}>No events yet. Click "+ New event" to add your first event.</p>}
           {events.map(e=>{const isPast=e.date<ds(getIST());return<div key={e.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 0",borderBottom:"1px solid "+T.border,gap:10}}><div style={{display:"flex",gap:10,alignItems:"center",flex:1,minWidth:0}}>{e.banner?<img src={e.banner} style={{width:60,height:42,objectFit:"cover",borderRadius:6}}/>:<div style={{width:60,height:42,background:T.bg,borderRadius:6,display:"flex",alignItems:"center",justifyContent:"center"}}>📅</div>}<div style={{flex:1,minWidth:0}}><div style={{fontWeight:500,fontSize:".88rem"}}>{e.title}</div><div style={{fontSize:".7rem",color:T.mute,display:"flex",gap:8,flexWrap:"wrap"}}><span style={T.tag(isPast?T.errBg:T.okBg,isPast?T.err:T.ok)}>{isPast?"Past":"Upcoming"}</span><span>{e.cat}</span><span>{e.date}</span><span>👥 {e.attendees?.length||0}</span></div></div></div><div style={{display:"flex",gap:4}}><button onClick={()=>setEdForm({type:"events",data:{...e},editing:true})} style={{...T.btnO,...T.btnSm}}>Edit</button><button onClick={()=>deleteContent("events",e.id,e.title)} style={T.btnDanger}>Del</button></div></div>})}</>}</div>}
         {aTab==="ads"&&<div style={T.card}>{edForm?.type==="ads"?<AdminForm type="Ad" edForm={edForm} setEdForm={setEdForm} fields={[["title","Title (e.g. 'Advanced Botox Course')"],["adType","Ad type","select",["external","internal"]],["desc","Short description (shown in sidebar)","textarea"],["image","Banner image (recommended 600x340)","image"],["url","Click-through URL (for external ads OR 'Visit website' button on internal pages)"],["tag","Category tag (e.g. Course, Pharma, Institute)"],["body","Full description (only for internal-page ads)","textarea"],["video","Video embed URL (only for internal-page ads, optional)"],["brochure","Brochure download URL (only for internal-page ads, optional)"],["contact","Contact info (only for internal-page ads, optional)"],["cta","CTA button text (default: 'Visit website')"],["expiry","Expiry date (leave blank for no expiry)","date"],["active","Active (uncheck to pause without deleting)","check"]]} onSave={()=>saveContent("ads")}/>
