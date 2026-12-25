@@ -2685,7 +2685,7 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
   // Harmonious, premium palette — each partner gets its own tint (background / border / text), assigned in name order so neighbours always differ
   const PAL=[["#FBEFF1","#E3B8C1","#7A0F2B"],["#EEF3FB","#B9C9E6","#1F3A6B"],["#EEF7F1","#B5D8C2","#1D5A3A"],["#FBF3E4","#E6CC96","#7A5200"],["#F3EEFA","#CDBCE6","#4B2A7A"],["#E9F5F6","#A9D3D8","#0F5560"],["#FCEFEA","#EBBFAE","#8A3A1B"],["#F2F5E8","#CBD6A4","#4A5A12"],["#F8ECF5","#E1B5D6","#7A1F63"],["#EDEFF4","#B8BFD3","#2E3858"]];
   const colorIdx={};[...brands,...insts,...featured].sort((a,b)=>nameOf(a).localeCompare(nameOf(b))).forEach((u,i)=>{colorIdx[u.id]=i%PAL.length});
-  const pillStyle=(u,isF)=>{if(isF)return undefined;const c=PAL[colorIdx[u.id]||0];return{background:c[0],borderColor:c[1],"--pmc":c[2],"--pmb":c[1]}};
+  const pillStyle=(u,isF)=>{if(isF)return undefined;const c=PAL[colorIdx[u.id]||0];return{background:"#fff",borderColor:c[2],borderWidth:2,"--pmc":"#50051B","--pmb":c[2],boxShadow:"0 2px 8px "+c[1]+"99"}};
   const pill=(u,i,isF)=><div key={u.id+"-"+i} style={pillStyle(u,isF)} className={"pm-pill"+(isF?" pm-f":"")} onClick={()=>onOpen&&onOpen(u)} title={nameOf(u)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onOpen&&onOpen(u)}}>
     <span className="pm-nm">{shortName(u)}</span>
     {isF&&<b className="pm-star">★</b>}
