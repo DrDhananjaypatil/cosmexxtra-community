@@ -6761,17 +6761,20 @@ ${forDownload
           onPaper={r=>{window.open(r.url,"_blank","noopener")}}/>
 
         {/* ═══ PERFORMANCE & CONTRIBUTION CARDS ═══ */}
-        <button type="button" onClick={()=>setStatsOpen(o=>{const v=!o;try{localStorage.setItem("sk_stats_open",v?"1":"0")}catch(e){}return v})} aria-expanded={statsOpen}
-          style={{width:"100%",display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",background:"#fff",border:"1px solid #E8E5E1",borderRadius:12,padding:"10px 14px",margin:"0 0 10px",cursor:"pointer",boxShadow:"0 1px 3px rgba(55,0,17,.06)",textAlign:"left",fontFamily:"inherit"}}>
-          <span style={{fontSize:".68rem",fontWeight:700,letterSpacing:".14em",textTransform:"uppercase",color:"#50051B"}}><i style={{fontStyle:"normal",color:"#C6A15B",marginRight:6}}>◆</i>My activity</span>
-          <span style={{flex:1,minWidth:0,display:"flex",gap:12,flexWrap:"wrap",fontSize:".76rem",color:"#555"}}>
-            <span><b style={{color:"#50051B"}}>{totA}</b> quizzes</span>
-            <span><b style={{color:acc>=50?T.ok:"#8F7133"}}>{acc}%</b> accuracy</span>
-            <span><b style={{color:"#8F7133"}}>{Number(spendablePoints||0).toLocaleString("en-IN")}</b> points</span>
-          </span>
-          <span style={{fontSize:".7rem",color:"#8F7133",fontWeight:600}}>{statsOpen?"Hide":"Quiz, articles, cases, library…"}</span>
-          <span style={{color:"#50051B",fontSize:".8rem",transition:"transform .2s",transform:statsOpen?"rotate(180deg)":"none"}}>▾</span>
-        </button>
+        <div role="button" tabIndex={0} aria-expanded={statsOpen}
+          onClick={()=>setStatsOpen(o=>{const v=!o;try{localStorage.setItem("sk_stats_open",v?"1":"0")}catch(e){}return v})}
+          onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.currentTarget.click()}}}
+          style={{display:"block",boxSizing:"border-box",width:"100%",background:"#fff",border:"1px solid #E8E5E1",borderRadius:12,padding:"10px 14px",margin:"0 0 10px",cursor:"pointer",boxShadow:"0 1px 3px rgba(55,0,17,.06)",textAlign:"left"}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
+            <span style={{fontSize:".68rem",fontWeight:700,letterSpacing:".14em",textTransform:"uppercase",color:"#50051B",whiteSpace:"nowrap"}}><i style={{fontStyle:"normal",color:"#C6A15B",marginRight:6}}>◆</i>My activity</span>
+            <span style={{display:"flex",alignItems:"center",gap:8,fontSize:".7rem",color:"#8F7133",fontWeight:600,whiteSpace:"nowrap"}}>{statsOpen?"Hide":"Tap to open"}<span style={{color:"#50051B",fontSize:".85rem",transition:"transform .2s",transform:statsOpen?"rotate(180deg)":"none"}}>▾</span></span>
+          </div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:"4px 16px",marginTop:6,fontSize:".78rem",color:"#555"}}>
+            <span style={{whiteSpace:"nowrap"}}><b style={{color:"#50051B"}}>{totA}</b> quizzes</span>
+            <span style={{whiteSpace:"nowrap"}}><b style={{color:acc>=50?T.ok:"#8F7133"}}>{acc}%</b> accuracy</span>
+            <span style={{whiteSpace:"nowrap"}}><b style={{color:"#8F7133"}}>{Number(spendablePoints||0).toLocaleString("en-IN")}</b> points</span>
+          </div>
+        </div>
         {statsOpen&&<div className="hm-stats">
           <div className="hm-stat hm-split click" onClick={()=>go("quiz")} role="button">
             <div><span className="hm-stat-ic" style={{marginBottom:2}}><SkIc n="quiz" s={18}/></span><div className="hm-stat-v">{totA}</div><div className="hm-stat-l">Quizzes</div></div>
