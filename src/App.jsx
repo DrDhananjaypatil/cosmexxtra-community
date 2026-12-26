@@ -2664,7 +2664,93 @@ function EventSuggestions({sh,onApproved}){
 
 
 // ═══ PARTNER MARQUEE — brands (scroll right) + institutes (scroll left) + featured layer ═══
-function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
+// ═══ HOME: slow-scrolling cards of articles, case studies, videos and published papers ═══
+function ContentMarquee({articles,cases,videos,research,onArticle,onCase,onVideo,onPaper}){
+  const[f,setF]=useState("all");
+  const ref=useRef(null);const pause=useRef(0);
+  const clean=t=>String(t||"").replace(/<[^>]+>/g,"").trim();
+  const caseImg=c=>{const g=(c.blocks||[]).filter(b=>b.type==="gallery").flatMap(b=>b.images||[]);const ba=(c.blocks||[]).filter(b=>b.type==="beforeAfter").flatMap(b=>[b.beforeUrl,b.afterUrl].filter(Boolean));return[...(c.images||[]),...g,...ba].filter(Boolean)[0]||""};
+  const lists={
+    article:(articles||[]).filter(a=>a&&a.title).slice(0,10).map(a=>({k:"article",id:a.id,title:clean(a.title),cat:a.cat,img:a.cover,meta:(a.author||"SKINARIO Editorial")+(a.date?" · "+a.date:""),open:()=>onArticle(a)})),
+    case:(cases||[]).filter(c=>c&&c.title).slice(0,8).map(c=>({k:"case",id:c.id,title:clean(c.title),cat:c.cat,img:caseImg(c),meta:"by "+(c.author||"Anonymous"),open:()=>onCase(c)})),
+    video:(videos||[]).filter(v=>v&&v.title&&(v.thumb||v.url)).slice(0,8).map(v=>({k:"video",id:v.id,title:clean(v.title),cat:v.cat,img:v.thumb,meta:v.speaker||v.author||"Masterclass",open:()=>onVideo(v)})),
+    paper:(research||[]).filter(r=>r&&r.title&&r.url).slice(0,8).map(r=>({k:"paper",id:r.pmid||r.url,title:clean(r.title),cat:r.topic,img:"",icon:r.icon,meta:[r.journal,r.pubdate].filter(Boolean).join(" · "),open:()=>onPaper(r)})),
+  };
+  const KIND={article:{l:"Article",c:"#8F7133",bg:"#FBF3DF"},case:{l:"Case study",c:"#7A0F2B",bg:"#FBEFF1"},video:{l:"Video",c:"#B3261E",bg:"#FDECEA"},paper:{l:"Paper",c:"#1F3A6B",bg:"#EEF3FB"}};
+  const order=["article","case","video","paper"];
+  let base=[];
+  if(f==="all"){const mx=Math.max(...order.map(k=>lists[k].length));for(let i=0;i<mx;i++)order.forEach(k=>{if(lists[k][i])base.push(lists[k][i])})}else base=lists[f]||[];
+  let seq=base;while(seq.length&&seq.length<9)seq=seq.concat(base);
+  const items=seq.length?seq.concat(seq):[];
+  const n=base.length;
+  useEffect(()=>{
+    const el=ref.current;if(!el||!items.length)return;
+    if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    let raf=0,last=0,pos=el.scrollLeft;
+    const step=t=>{
+      if(!last)last=t;const dt=Math.min(64,t-last);last=t;
+      if(Date.now()>pause.current&&el.scrollWidth>el.clientWidth+10){
+        pos+=0.024*dt;                       // ≈24 px per second: slow and readable
+        const half=el.scrollWidth/2;if(pos>=half)pos-=half;
+        el.scrollLeft=pos;
+      }else pos=el.scrollLeft;
+      raf=requestAnimationFrame(step);
+    };
+    raf=requestAnimationFrame(step);
+    return()=>cancelAnimationFrame(raf);
+  },[items.length,f]);
+  if(!order.some(k=>lists[k].length))return null;
+  const hold=ms=>{pause.current=Date.now()+ms};
+  const tabs=[["all","All"],["article","Articles"],["case","Case studies"],["video","Videos"],["paper","Papers"]].filter(([k])=>k==="all"||lists[k].length);
+  const card=(it,i)=>{const K=KIND[it.k];return<div key={it.k+it.id+"-"+i} className="cm-card" role="button" tabIndex={0} onClick={it.open} onKeyDown={e=>{if(e.key==="Enter")it.open()}}>
+    <div className="cm-th" style={{background:it.img?"#202124":"linear-gradient(135deg,"+K.bg+",#fff)"}}>
+      {it.img?<img src={it.img} alt="" loading="lazy" onError={e=>{e.currentTarget.style.display="none"}}/>:<span className="cm-ic">{it.k==="paper"?(it.icon||"🔬"):it.k==="case"?"📖":it.k==="video"?"🎥":"📰"}</span>}
+      {it.k==="video"&&<span className="cm-play">▶</span>}
+      <span className="cm-kind" style={{background:K.bg,color:K.c}}>{K.l}</span>
+    </div>
+    <div className="cm-bd">
+      {it.cat&&<div className="cm-cat" style={{color:K.c}}>{it.cat}</div>}
+      <div className="cm-t">{it.title}</div>
+      <div className="cm-m">{it.meta}</div>
+    </div>
+  </div>};
+  return<div className="cm-wrap">
+    <style>{`
+      .cm-wrap{background:#fff;border:1px solid #E8E5E1;border-radius:14px;padding:12px 0 12px;margin:10px 0 14px;overflow:hidden;box-shadow:0 1px 3px rgba(55,0,17,.06)}
+      .cm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0 14px 8px}
+      .cm-ttl{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#50051B}
+      .cm-ttl i{font-style:normal;color:#C6A15B;margin-right:6px}
+      .cm-tabs{display:flex;gap:6px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+      .cm-tabs::-webkit-scrollbar{display:none}
+      .cm-tab{flex:0 0 auto;border:1px solid #E6D9B8;background:#fff;color:#6b5a3a;border-radius:999px;font-size:.68rem;font-weight:600;padding:4px 11px;cursor:pointer}
+      .cm-tab.on{background:#50051B;border-color:#50051B;color:#F1E2B8}
+      .cm-row{display:flex;gap:12px;overflow-x:auto;padding:4px 14px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+      .cm-row::-webkit-scrollbar{display:none}
+      .cm-card{flex:0 0 216px;width:216px;background:#fff;border:1px solid #E8E5E1;border-radius:12px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+      .cm-card:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(55,0,17,.14);border-color:#C6A15B}
+      .cm-th{position:relative;height:118px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+      .cm-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+      .cm-ic{font-size:2.2rem}
+      .cm-play{position:relative;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.95);color:#202124;display:flex;align-items:center;justify-content:center;font-size:.9rem;padding-left:2px;box-sizing:border-box}
+      .cm-kind{position:absolute;left:8px;top:8px;font-size:.58rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+      .cm-bd{padding:10px 12px 12px}
+      .cm-cat{font-size:.58rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .cm-t{font-size:.84rem;font-weight:600;color:#202124;line-height:1.32;height:2.64em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      .cm-m{font-size:.66rem;color:#999;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      @media(max-width:640px){.cm-card{flex-basis:186px;width:186px}.cm-th{height:100px}}
+    `}</style>
+    <div className="cm-head"><div className="cm-ttl"><i>◆</i>Explore</div>
+      <div className="cm-tabs">{tabs.map(([k,l])=><button key={k} type="button" className={"cm-tab"+(f===k?" on":"")} onClick={()=>setF(k)}>{l}</button>)}</div>
+    </div>
+    <div className="cm-row" ref={ref}
+      onMouseEnter={()=>hold(1e12)} onMouseLeave={()=>hold(900)}
+      onTouchStart={()=>hold(1e12)} onTouchEnd={()=>hold(3500)} onWheel={()=>hold(3500)} onPointerDown={()=>hold(1e12)} onPointerUp={()=>hold(3500)}>
+      {items.map(card)}
+    </div>
+  </div>;
+}
+
+function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen,compact}){
   const today=new Date().toISOString().split("T")[0];
   const approved=new Set((vendorApplications||[]).filter(a=>a.status==="approved").map(a=>a.uid));
   const hasApps=approved.size>0;
@@ -2700,9 +2786,31 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
       {seq.map((u,i)=>pill(u,i,isF))}{seq.map((u,i)=>pill(u,i+1000,isF))}
     </div></div>;
   };
-  return<div className="pm-wrap">
+  // compact (home): ONE slim strip — featured first, then brands and institutes mixed
+  const mixed=(()=>{const out=[];const n=Math.max(brands.length,insts.length);for(let i=0;i<n;i++){if(brands[i])out.push(brands[i]);if(insts[i])out.push(insts[i])}return[...featured,...out]})();
+  const compactRow=()=>{
+    if(!mixed.length)return null;
+    let seq=mixed;while(seq.length<10)seq=seq.concat(mixed);
+    const dur=Math.max(60,seq.length*4.6);
+    return<div className="pm-row"><div className="pm-track l" style={{animationDuration:dur+"s"}}>
+      {seq.map((u,i)=>pill(u,i,feat.has(u.id)))}{seq.map((u,i)=>pill(u,i+1000,feat.has(u.id)))}
+    </div></div>;
+  };
+  return<div className={"pm-wrap"+(compact?" pm-c":"")}>
     <style>{`
       @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+      .pm-wrap.pm-c{padding:7px 0 5px;margin:10px 0;border-radius:12px}
+      .pm-c .pm-head{padding:0 14px 3px}
+      .pm-c .pm-sub{display:none}
+      .pm-c .pm-ttl{font-size:.62rem}
+      .pm-c .pm-row{padding:2px 0}
+      .pm-c .pm-track{gap:9px}
+      .pm-wrap.pm-c .pm-pill{min-width:104px;height:36px;padding:2px 16px;border-width:1.5px}
+      .pm-wrap.pm-c .pm-pill.pm-f{min-width:120px}
+      .pm-wrap.pm-c .pm-nm{font-size:1.15rem;padding-top:1px}
+      .pm-wrap.pm-c .pm-lg{width:21px;height:21px;margin-right:7px;padding:1px}
+      .pm-wrap.pm-c .pm-pill:has(.pm-lg){padding-left:10px}
+      .pm-wrap.pm-c .pm-star{top:2px;right:10px}
       .pm-wrap{background:#fff;border:1px solid #E8E5E1;border-radius:14px;padding:14px 0 12px;margin:14px 0;overflow:hidden;box-shadow:0 1px 3px rgba(55,0,17,.06)}
       .pm-head{display:flex;align-items:center;justify-content:space-between;padding:0 18px 10px;gap:8px;flex-wrap:wrap}
       .pm-ttl{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#50051B}
@@ -2731,10 +2839,12 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
       @media(max-width:640px){.pm-pill{min-width:120px;height:50px;padding:4px 22px}.pm-pill.pm-f{min-width:140px}.pm-nm{font-size:1.4rem}.pm-lg{width:26px;height:26px;margin-right:8px}}
       @media(prefers-reduced-motion:reduce){.pm-track{animation:none}.pm-row{overflow-x:auto}}
     `}</style>
-    <div className="pm-head"><div className="pm-ttl"><i>◆</i>Partners on SKINARIO</div><div className="pm-sub">Tap a name to view the profile</div></div>
+    <div className="pm-head"><div className="pm-ttl"><i>◆</i>Partners &amp; Institutes</div><div className="pm-sub">Tap a name to view the profile</div></div>
+    {compact?compactRow():<>
     {featured.length>0&&<><div className="pm-lab f">★ Featured partners</div>{row(featured,"l",true)}</>}
     {brands.length>0&&<><div className="pm-lab">Brands</div>{row(brands,"r")}</>}
     {insts.length>0&&<><div className="pm-lab">Institutes</div>{row(insts,"l")}</>}
+    </>}
   </div>;
 }
 
@@ -3121,6 +3231,7 @@ export default function App(){
   const[spUploading,setSpUploading]=useState(false);
   const[myLedger,setMyLedger]=useState([]); // current user's points-earning history
   const[igPost,setIgPost]=useState(null); // {item, type} when admin opens IG post generator
+  const[statsOpen,setStatsOpen]=useState(()=>{try{return localStorage.getItem("sk_stats_open")==="1"}catch(e){return false}});
   const[waPost,setWaPost]=useState(null); // quiz object when admin opens the WhatsApp post builder
   // Android app: open shared skinario.app links inside the app (does nothing on the website)
   useEffect(()=>{
@@ -6641,10 +6752,27 @@ ${forDownload
           <button className="dark" onClick={()=>go("advisor")}><span className="hm-tagpill">BETA</span><SkIc n="sparkles" s={16}/>AI Advisor</button>
         </div>
 
-        <PartnerMarquee allUsers={allUsers} vendorApplications={vendorApplications} sponsorPlacements={sponsorPlacements} onOpen={u=>{setDirTab(normalizeAccountType(u.accountType||"")==="institute"?"institutes":"vendors");setVendorFilter("all");setPg("vendors");setSelVendor(u)}}/>
+        <PartnerMarquee compact allUsers={allUsers} vendorApplications={vendorApplications} sponsorPlacements={sponsorPlacements} onOpen={u=>{setDirTab(normalizeAccountType(u.accountType||"")==="institute"?"institutes":"vendors");setVendorFilter("all");setPg("vendors");setSelVendor(u)}}/>
+
+        <ContentMarquee articles={articles} cases={cases} videos={videos} research={research}
+          onArticle={a=>{setSelA(a);bumpView("articles",a.id,a,setArticles);window.scrollTo(0,0)}}
+          onCase={c=>{setSelCs(c);setPg("cases");window.scrollTo(0,0)}}
+          onVideo={v=>{setSelV(v);go("videos")}}
+          onPaper={r=>{window.open(r.url,"_blank","noopener")}}/>
 
         {/* ═══ PERFORMANCE & CONTRIBUTION CARDS ═══ */}
-        <div className="hm-stats">
+        <button type="button" onClick={()=>setStatsOpen(o=>{const v=!o;try{localStorage.setItem("sk_stats_open",v?"1":"0")}catch(e){}return v})} aria-expanded={statsOpen}
+          style={{width:"100%",display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",background:"#fff",border:"1px solid #E8E5E1",borderRadius:12,padding:"10px 14px",margin:"0 0 10px",cursor:"pointer",boxShadow:"0 1px 3px rgba(55,0,17,.06)",textAlign:"left",fontFamily:"inherit"}}>
+          <span style={{fontSize:".68rem",fontWeight:700,letterSpacing:".14em",textTransform:"uppercase",color:"#50051B"}}><i style={{fontStyle:"normal",color:"#C6A15B",marginRight:6}}>◆</i>My activity</span>
+          <span style={{flex:1,minWidth:0,display:"flex",gap:12,flexWrap:"wrap",fontSize:".76rem",color:"#555"}}>
+            <span><b style={{color:"#50051B"}}>{totA}</b> quizzes</span>
+            <span><b style={{color:acc>=50?T.ok:"#8F7133"}}>{acc}%</b> accuracy</span>
+            <span><b style={{color:"#8F7133"}}>{Number(spendablePoints||0).toLocaleString("en-IN")}</b> points</span>
+          </span>
+          <span style={{fontSize:".7rem",color:"#8F7133",fontWeight:600}}>{statsOpen?"Hide":"Quiz, articles, cases, library…"}</span>
+          <span style={{color:"#50051B",fontSize:".8rem",transition:"transform .2s",transform:statsOpen?"rotate(180deg)":"none"}}>▾</span>
+        </button>
+        {statsOpen&&<div className="hm-stats">
           <div className="hm-stat hm-split click" onClick={()=>go("quiz")} role="button">
             <div><span className="hm-stat-ic" style={{marginBottom:2}}><SkIc n="quiz" s={18}/></span><div className="hm-stat-v">{totA}</div><div className="hm-stat-l">Quizzes</div></div>
             <div><div className="hm-stat-v" style={{color:acc>=50?T.ok:"#8F7133"}}>{acc}%</div><div className="hm-stat-l">Accuracy</div></div>
@@ -6656,7 +6784,7 @@ ${forDownload
           <HmStat ic="video" val={videos.length} label="Videos" onClick={()=>go("videos")}/>
           <HmStat ic="library" val={resources.length} label="Library" onClick={()=>go("library")}/>
           <HmStat ic="upload" val={<span style={{fontSize:".9rem"}}>Submit</span>} label="Content" onClick={()=>go("me")}/>
-        </div>
+        </div>}
 
 
         {/* ═══ PHASE 4: SPONSORED HOME SPOTLIGHT BANNER ═══
