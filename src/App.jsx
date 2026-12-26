@@ -2763,6 +2763,33 @@ function showApkPrompt(){
     d.querySelector("a.go").addEventListener("click",()=>{try{localStorage.setItem("sk_apk_dismiss",String(Date.now()))}catch(e){}setTimeout(()=>d.remove(),600)});
   }catch(e){}
 }
+// ── iPhone/iPad "Add to Home Screen" guide. Shows ONE time to iOS visitors in a browser (never when already installed).
+function showIosPrompt(){
+  try{
+    if(typeof window==="undefined"||typeof document==="undefined")return;
+    const ua=navigator.userAgent||"";
+    const isIos=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
+    if(!isIos)return;
+    if(navigator.standalone===true)return;
+    if(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)return;
+    if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())return;
+    try{if(localStorage.getItem("sk_ios_seen"))return}catch(e){}
+    if(document.getElementById("sk-ios"))return;
+    const st=document.createElement("style");
+    st.textContent=".sk-ios-bg{position:fixed;inset:0;z-index:100000;background:rgba(30,0,10,.6);display:flex;align-items:center;justify-content:center;padding:14px;animation:skIosF .3s ease}@keyframes skIosF{from{opacity:0}to{opacity:1}}.sk-ios{width:100%;max-width:400px;max-height:92vh;overflow:auto;background:#fff;border-radius:20px;border:2px solid #C6A15B;box-shadow:0 10px 40px rgba(0,0,0,.45);padding:18px 16px 14px;font-family:system-ui,sans-serif;text-align:center}.sk-ios>img.lg{height:54px;width:auto}.sk-ios h3{margin:6px 0 2px;color:#370011;font-family:Georgia,serif;font-size:1.15rem;letter-spacing:1px}.sk-ios .sub{margin:0 0 12px;color:#666;font-size:.82rem}.sk-ios .st{text-align:left;margin-bottom:14px}.sk-ios .st b{display:flex;align-items:center;gap:8px;color:#370011;font-size:.88rem;margin-bottom:6px}.sk-ios .st b i{flex:none;width:22px;height:22px;border-radius:50%;background:#370011;color:#F1E2B8;font-style:normal;font-size:.75rem;display:flex;align-items:center;justify-content:center}.sk-ios .st img{width:100%;display:block;border-radius:12px;border:1px solid #e3d6b4}.sk-ios button{display:block;width:100%;background:linear-gradient(135deg,#4a0a1e,#370011);color:#F1E2B8;font-weight:700;padding:12px;border-radius:12px;font-size:.92rem;border:1px solid #C6A15B;cursor:pointer}";
+    document.head.appendChild(st);
+    const d=document.createElement("div");d.id="sk-ios";d.className="sk-ios-bg";
+    d.innerHTML='<div class="sk-ios"><img class="lg" src="/logo-emblem.png" alt=""><h3>Add SKINARIO to your iPhone</h3><p class="sub">3 quick steps — it opens full-screen like an app.</p>'
+      +'<div class="st"><b><i>1</i>Open skinario.app in Safari</b><img src="/ios-step1.jpg" alt="Open skinario.app in Safari"></div>'
+      +'<div class="st"><b><i>2</i>Tap Share ⬆, then “Add to Home Screen”, then Add</b><img src="/ios-step2.jpg" alt="Tap Add to Home Screen"></div>'
+      +'<div class="st"><b><i>3</i>Open SKINARIO from your home screen</b><img src="/ios-step3.jpg" alt="SKINARIO icon on the home screen"></div>'
+      +'<button type="button" id="sk-ios-x">Got it</button></div>';
+    const close=()=>{try{localStorage.setItem("sk_ios_seen","1")}catch(e){}d.remove()};
+    d.addEventListener("click",e=>{if(e.target===d)close()});
+    document.body.appendChild(d);
+    document.getElementById("sk-ios-x").onclick=close;
+  }catch(e){}
+}
 function playNativeIntro(){
   try{
     const cap=window.Capacitor;
@@ -3083,7 +3110,7 @@ export default function App(){
       A.addListener&&A.addListener("appUrlOpen",e=>{if(e&&e.url)go(e.url)});
     }catch(e){}
   },[]);
-  useEffect(()=>{const t=setTimeout(showApkPrompt,6000);return()=>clearTimeout(t)},[]);   // Android browser visitors: offer the APK
+  useEffect(()=>{const t=setTimeout(()=>{showApkPrompt();showIosPrompt()},6000);return()=>clearTimeout(t)},[]);   // Android browser visitors: offer the APK
   useEffect(()=>{playNativeIntro()},[]);   // Android app launch animation (does nothing on the website)
   const[profileLedger,setProfileLedger]=useState([]); // viewed user's ledger (admin only)
   const[rankMonth,setRankMonth]=useState(todayIST_YMD().slice(0,7)); // selected month for monthly leaderboard
