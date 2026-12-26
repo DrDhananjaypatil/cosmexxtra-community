@@ -6032,7 +6032,8 @@ ${forDownload
         .sk-side{position:fixed;top:0;left:0;bottom:0;width:250px;z-index:300;display:flex;flex-direction:column;background:linear-gradient(180deg,#50051B 0%,#370011 100%);color:#fff;transition:width .22s ease,transform .22s ease;box-shadow:2px 0 18px rgba(55,0,17,.18)}
         .sk-root.sb-c .sk-side{width:72px}
         .sk-brand{display:flex;align-items:center;gap:12px;padding:0 16px;height:61px;cursor:pointer;border-bottom:1px solid rgba(232,213,166,.14);box-sizing:border-box}
-        .sk-mark{flex-shrink:0;display:block}
+        .sk-mark{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFDF6,#F3E7C9);border:1.5px solid #C6A15B;box-shadow:0 0 0 2px rgba(198,161,91,.18),0 2px 8px rgba(0,0,0,.35);overflow:hidden}
+        .sk-mark img{height:31px;width:auto;display:block;margin-left:1px}
         .sk-wm{min-width:0}
         .sk-name{font-family:Georgia,"Times New Roman",serif;font-size:1.12rem;letter-spacing:3.2px;color:#F7F1E3;font-weight:400;line-height:1.1;white-space:nowrap}
         .sk-name sup{font-size:.5rem;letter-spacing:0;margin-left:1px}
@@ -6179,11 +6180,7 @@ ${forDownload
       <div className={"sk-scrim"+(sbMobile?" on":"")} onClick={()=>setSbMobile(false)}/>
       <aside className={"sk-side"+(sbMobile?" open":"")} aria-label="Main navigation">
         <div className="sk-brand" onClick={()=>{go("home");setSbMobile(false)}} title="SKINARIO — Home">
-          <svg className="sk-mark" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
-            <defs><linearGradient id="skg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F1E2B8"/><stop offset="1" stopColor="#C6A15B"/></linearGradient></defs>
-            <circle cx="20" cy="20" r="18.4" fill="#370011" stroke="url(#skg)" strokeWidth="1.6"/>
-            <text x="20" y="28" textAnchor="middle" fontFamily="Georgia,'Times New Roman',serif" fontSize="23" fontWeight="700" fill="url(#skg)">S</text>
-          </svg>
+          <span className="sk-mark" aria-hidden="true"><img src="/logo-emblem.png" alt=""/></span>
           <div className="sk-wm"><div className="sk-name">SKINARIO<sup>®</sup></div><div className="sk-tag">The Professional Aesthetic Medicine Community</div></div>
         </div>
         <nav className="sk-nav">
