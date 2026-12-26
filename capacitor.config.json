@@ -13,11 +13,15 @@
   "plugins": {
     "FirebaseAuthentication": {
       "skipNativeAuth": true,
-      "providers": ["google.com"]
+      "providers": [
+        "google.com"
+      ]
     },
     "SplashScreen": {
-      "launchShowDuration": 1200,
-      "backgroundColor": "#50051B",
+      "launchShowDuration": 3000,
+      "launchAutoHide": true,
+      "backgroundColor": "#FFFFFF",
+      "androidScaleType": "CENTER_INSIDE",
       "showSpinner": false
     }
   }

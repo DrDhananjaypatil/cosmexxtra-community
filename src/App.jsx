@@ -2738,6 +2738,48 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
   </div>;
 }
 
+
+// ═══ ANDROID APP LAUNCH ANIMATION — plays once per app start, only inside the installed Android app ═══
+function playNativeIntro(){
+  try{
+    const cap=window.Capacitor;
+    if(!(cap&&cap.isNativePlatform&&cap.isNativePlatform()))return;
+    if(sessionStorage.getItem("sk_intro"))return;
+    sessionStorage.setItem("sk_intro","1");
+    const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const s=document.createElement("style");
+    s.textContent=`
+    #sk-intro{position:fixed;inset:0;z-index:2147483000;background:#fff;overflow:hidden;opacity:1;transition:opacity .5s ease}
+    #sk-intro.out{opacity:0;pointer-events:none}
+    #sk-intro .em{position:absolute;left:50%;top:50%;height:22vw;max-height:190px;transform:translate(-50%,-50%);animation:skEm 1.1s .55s cubic-bezier(.22,.8,.3,1) forwards}
+    #sk-intro .em img{height:100%;width:auto;display:block;animation:skPulse 2.2s .2s ease-in-out}
+    #sk-intro .wm{position:absolute;left:50%;top:50%;width:64vw;max-width:520px;transform:translate(-50%,calc(11vw + 8px));clip-path:inset(0 100% 0 0);animation:skWipe .95s .85s cubic-bezier(.4,0,.2,1) forwards}
+    #sk-intro .wm img{width:100%;display:block}
+    #sk-intro .ln{position:absolute;left:50%;top:50%;height:2px;width:0;background:linear-gradient(90deg,transparent,#C6A15B,transparent);transform:translate(-50%,calc(21.5vw + 10px));animation:skLine .9s 1.45s ease-out forwards}
+    #sk-intro .tg{position:absolute;left:50%;top:50%;width:56vw;max-width:460px;transform:translate(-50%,calc(24vw + 10px));opacity:0;animation:skFade .8s 1.75s ease-out forwards}
+    #sk-intro .tg img{width:100%;display:block}
+    @keyframes skEm{to{transform:translate(-50%,calc(-50% - 11vw))}}
+    @keyframes skPulse{0%{transform:scale(1)}45%{transform:scale(1.05)}100%{transform:scale(1)}}
+    @keyframes skWipe{to{clip-path:inset(0 0 0 0)}}
+    @keyframes skLine{to{width:56vw}}
+    @keyframes skFade{to{opacity:1}}
+    @media (min-width:700px){#sk-intro .em{height:190px}#sk-intro .em{animation-name:skEmT}#sk-intro .wm{transform:translate(-50%,calc(80px + 8px))}#sk-intro .ln{transform:translate(-50%,calc(165px + 10px))}#sk-intro .tg{transform:translate(-50%,calc(185px + 10px))}@keyframes skEmT{to{transform:translate(-50%,calc(-50% - 85px))}}@keyframes skLine{to{width:420px}}}
+    @media (prefers-reduced-motion:reduce){#sk-intro *{animation-duration:.01s!important;animation-delay:0s!important}}`;
+    document.head.appendChild(s);
+    const d=document.createElement("div");d.id="sk-intro";
+    d.innerHTML='<div class="em"><img src="/logo-emblem.png" alt=""></div><div class="wm"><img src="/logo-wordmark.png" alt=""></div><div class="ln"></div><div class="tg"><img src="/logo-tagline.png" alt=""></div>';
+    document.body.appendChild(d);
+    const hideNative=()=>{try{cap.Plugins&&cap.Plugins.SplashScreen&&cap.Plugins.SplashScreen.hide()}catch(e){}};
+    // hide the plain native splash as soon as the first logo frame is on screen, so the two screens blend into each other
+    const first=d.querySelector(".em img");
+    if(first.complete)hideNative();else{first.addEventListener("load",hideNative);first.addEventListener("error",hideNative)}
+    setTimeout(hideNative,1200);
+    const done=()=>{d.classList.add("out");setTimeout(()=>{try{d.remove();s.remove()}catch(e){}},600)};
+    const t=setTimeout(done,reduce?600:3300);
+    d.addEventListener("click",()=>{clearTimeout(t);done()});   // tap to skip
+  }catch(e){}
+}
+
 export default function App(){
   const[au,setAu]=useState(null);const[prof,setProf]=useState(null);const[scr,setScr]=useState("loading");const[pg,setPg]=useState("home");
   const[publicQuiz,setPublicQuiz]=useState(null);
@@ -3006,6 +3048,7 @@ export default function App(){
   const[myLedger,setMyLedger]=useState([]); // current user's points-earning history
   const[igPost,setIgPost]=useState(null); // {item, type} when admin opens IG post generator
   const[waPost,setWaPost]=useState(null); // quiz object when admin opens the WhatsApp post builder
+  useEffect(()=>{playNativeIntro()},[]);   // Android app launch animation (does nothing on the website)
   const[profileLedger,setProfileLedger]=useState([]); // viewed user's ledger (admin only)
   const[rankMonth,setRankMonth]=useState(todayIST_YMD().slice(0,7)); // selected month for monthly leaderboard
   const[roleApplications,setRoleApplications]=useState([]);
