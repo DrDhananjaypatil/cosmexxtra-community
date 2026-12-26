@@ -357,6 +357,6 @@ export default async function handler(req, res) {
   } catch (e) {
     const status = e.status || 500;
     if (status >= 500) console.error("pay error", e);
-    return res.status(status).json({ error: status >= 500 && !(e instanceof HttpError) ? "Server error. Please try again." : e.message });
+    return res.status(status).json({ error: e instanceof HttpError ? e.message : "Server error: " + String(e.message || e).slice(0, 200) });
   }
 }
