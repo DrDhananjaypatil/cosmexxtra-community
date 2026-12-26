@@ -2664,6 +2664,287 @@ function EventSuggestions({sh,onApproved}){
 
 
 // ═══ PARTNER MARQUEE — brands (scroll right) + institutes (scroll left) + featured layer ═══
+// ═══════════════════════════════════════════════════════════════════════════
+// SHOP — phase 1: cart + orders. Verified doctors order; the SUPPLIER is paid directly
+// (UPI / bank). SKINARIO records every order and a platform-fee % (default 0, set in Admin → Shop).
+// Razorpay Route can be added later without changing the order records.
+// ═══════════════════════════════════════════════════════════════════════════
+const SHOP_DEFAULT={feePct:0,vendorFee:{}};
+const rupee=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+const tsMs=x=>x?.seconds?x.seconds*1000:x?.toMillis?x.toMillis():typeof x==="number"?x:0;
+const shopOk=p=>!!(p&&p.active!==false&&p.shopOn&&p.shopStatus==="approved"&&Number(p.shopPrice)>0&&p.shopStock!=="out");
+const feeFor=(st,vid)=>{const v=st&&st.vendorFee?st.vendorFee[vid]:undefined;const n=(v===undefined||v===null||v==="")?(st?st.feePct:0):v;return Math.min(100,Math.max(0,Number(n)||0))};
+const ORDER_ST=[["placed","Placed","#8F7133","#FBF3DF"],["confirmed","Confirmed","#1F3A6B","#EEF3FB"],["shipped","Shipped","#4B2A7A","#F3EEFA"],["delivered","Delivered","#1a7d42","#e1f9ec"],["cancelled","Cancelled","#c0392b","#fde8e8"]];
+const stOf=k=>ORDER_ST.find(x=>x[0]===k)||ORDER_ST[0];
+async function fbWhere(c,field,val){try{const q=query(fbCol(c),where(field,"==",val),limit(300));const s=await getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tsMs(b.createdAt)-tsMs(a.createdAt))}catch(e){console.log("fb",c,e);return[]}}
+const makeOrderNo=()=>{const d=new Date();const p=n=>String(n).padStart(2,"0");return "SK-"+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+"-"+Math.random().toString(36).slice(2,6).toUpperCase()};
+
+function ShopSheet({title,onClose,children,wide}){
+  return<div style={{position:"fixed",inset:0,background:"rgba(30,0,10,.5)",zIndex:1100,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={onClose}>
+    <div onClick={e=>e.stopPropagation()} style={{background:"#fff",width:"100%",maxWidth:wide||640,maxHeight:"92vh",display:"flex",flexDirection:"column",borderRadius:"20px 20px 0 0",border:"2px solid #C6A15B",borderBottom:"none",boxShadow:"0 -10px 40px rgba(0,0,0,.35)"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"14px 16px",borderBottom:"1px solid "+T.border,flex:"none"}}>
+        <div style={{fontWeight:700,color:T.teal,fontSize:"1rem"}}>{title}</div>
+        <button onClick={onClose} aria-label="Close" style={{width:34,height:34,borderRadius:"50%",border:"1px solid #e3d6b4",background:"#f7f1e3",color:"#370011",cursor:"pointer",fontSize:"1rem",lineHeight:1}}>✕</button>
+      </div>
+      <div style={{overflowY:"auto",WebkitOverflowScrolling:"touch",padding:16,flex:1,minHeight:0}}>{children}</div>
+    </div>
+  </div>;
+}
+const StChip=({k})=>{const s=stOf(k);return<span style={{fontSize:".66rem",fontWeight:700,padding:"3px 9px",borderRadius:999,background:s[3],color:s[2],whiteSpace:"nowrap"}}>{s[1]}</span>};
+const PayChip=({o})=>o.status==="cancelled"?null:<span style={{fontSize:".66rem",fontWeight:700,padding:"3px 9px",borderRadius:999,background:o.payStatus==="paid"?"#e1f9ec":"#fef3e2",color:o.payStatus==="paid"?"#1a7d42":"#854f0b",whiteSpace:"nowrap"}}>{o.payStatus==="paid"?"Payment received":"Payment pending"}</span>;
+const PayDetails=({v})=>{
+  if(!v||(!v.payUpi&&!v.payBank&&!v.payNote))return<div style={{fontSize:".74rem",color:T.mute,fontStyle:"italic"}}>The supplier has not added payment details yet. They will contact you.</div>;
+  return<div style={{background:T.goldBg,border:"1px solid #E8D5A6",borderRadius:10,padding:"9px 12px",fontSize:".78rem",color:T.txt,lineHeight:1.55}}>
+    <div style={{fontSize:".62rem",fontWeight:700,letterSpacing:".12em",color:T.goldD,textTransform:"uppercase",marginBottom:3}}>Pay the supplier directly</div>
+    {v.payUpi&&<div>UPI: <b>{v.payUpi}</b></div>}
+    {v.payBank&&<div style={{whiteSpace:"pre-line"}}>Bank: {v.payBank}</div>}
+    {v.payNote&&<div style={{color:T.txt2}}>{v.payNote}</div>}
+  </div>;
+};
+
+// ── Doctor: cart → place orders ──────────────────────────────────────────
+function ShopCartModal({cart,setCart,products,allUsers,settings,prof,au,onClose,sh}){
+  const[name,setName]=useState(prof?.name||"");
+  const[phone,setPhone]=useState(prof?.mobile||prof?.clinicPhone||"");
+  const[addr,setAddr]=useState(prof?.clinicAddress||prof?.address||"");
+  const[note,setNote]=useState("");
+  const[busy,setBusy]=useState(false);
+  const[done,setDone]=useState(null);
+  const lines=cart.map(c=>({p:products.find(x=>x.id===c.pid),qty:c.qty})).filter(l=>l.p&&shopOk(l.p));
+  const groups={};lines.forEach(l=>{(groups[l.p.vendorId]=groups[l.p.vendorId]||[]).push(l)});
+  const gids=Object.keys(groups);
+  const calc=ls=>{let sub=0,gst=0;ls.forEach(l=>{const s=Number(l.p.shopPrice)*l.qty;sub+=s;gst+=s*(Number(l.p.shopGst)||0)/100});return{sub,gst,total:sub+gst}};
+  const setQty=(pid,q)=>setCart(cs=>cs.map(c=>c.pid===pid?{...c,qty:q}:c));
+  const del=pid=>setCart(cs=>cs.filter(c=>c.pid!==pid));
+  const place=async()=>{
+    if(!name.trim()||phone.replace(/\D/g,"").length<10||addr.trim().length<10){sh("Please enter your name, a 10-digit phone number and the full delivery address");return}
+    setBusy(true);const placed=[];
+    try{
+      for(const vid of gids){
+        const ls=groups[vid];const c=calc(ls);const pct=feeFor(settings,vid);const feeAmt=Math.round(c.sub*pct)/100;
+        const vend=(allUsers||[]).find(u=>u.id===vid)||{};
+        const order={orderNo:makeOrderNo(),buyerUid:au.uid,buyerName:name.trim(),buyerEmail:au.email||"",buyerPhone:phone.trim(),shipTo:addr.trim(),buyerNote:note.trim(),
+          vendorId:vid,vendorName:ls[0].p.vendorName||vend.companyName||vend.name||"",
+          items:ls.map(l=>({pid:l.p.id,name:l.p.name,qty:l.qty,price:Number(l.p.shopPrice),gst:Number(l.p.shopGst)||0,pack:l.p.shopPack||"",img:(l.p.images||[])[0]||""})),
+          subtotal:Math.round(c.sub*100)/100,gstAmt:Math.round(c.gst*100)/100,total:Math.round(c.total*100)/100,
+          feePct:pct,feeAmt,vendorNet:Math.round((c.total-feeAmt)*100)/100,
+          status:"placed",payStatus:"pending",payMode:"direct_to_supplier",date:new Date().toISOString().slice(0,10)};
+        const id=await fbAdd("shopOrders",order);
+        if(!id)throw new Error("save failed");
+        placed.push({...order,id});
+        createNotif({toUid:vid,fromUid:au.uid,fromName:name.trim(),fromIni:(name.trim()[0]||"D").toUpperCase(),fromPhoto:"",type:"order",text:"placed an order "+order.orderNo+" ("+rupee(order.total)+")",linkType:"order",linkId:id,linkLabel:order.orderNo});
+        setCart(cs=>cs.filter(x=>!ls.some(l=>l.p.id===x.pid)));
+      }
+      setDone(placed);
+    }catch(e){sh("Could not place the order. Please check your connection and try again.")}
+    setBusy(false);
+  };
+  if(done)return<ShopSheet title="✅ Order placed" onClose={onClose}>
+    <div style={{fontSize:".86rem",color:T.txt2,marginBottom:12,lineHeight:1.5}}>Your {done.length>1?done.length+" orders have":"order has"} been sent to the supplier{done.length>1?"s":""}. <b>Please pay each supplier directly</b> using the details below. They confirm and ship after payment.</div>
+    {done.map(o=>{const v=(allUsers||[]).find(u=>u.id===o.vendorId);return<div key={o.id} style={{border:"1px solid "+T.border,borderRadius:12,padding:12,marginBottom:10}}>
+      <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginBottom:6}}><b>{o.vendorName}</b><span style={{color:T.teal,fontWeight:700}}>{o.orderNo} · {rupee(o.total)}</span></div>
+      <PayDetails v={v}/>
+    </div>})}
+    <button onClick={onClose} style={{...T.btn,width:"100%",padding:"11px"}}>Done</button>
+  </ShopSheet>;
+  return<ShopSheet title={"🛒 Your cart"+(lines.length?" ("+lines.length+")":"")} onClose={onClose}>
+    {!lines.length?<div style={{textAlign:"center",color:T.mute,padding:"30px 10px"}}>Your cart is empty.<br/><span style={{fontSize:".78rem"}}>Open a supplier's product and tap “Add to cart”.</span></div>:<>
+      {gids.map(vid=>{const ls=groups[vid];const c=calc(ls);return<div key={vid} style={{border:"1px solid "+T.border,borderRadius:12,padding:12,marginBottom:12}}>
+        <div style={{fontSize:".7rem",fontWeight:700,letterSpacing:".1em",textTransform:"uppercase",color:T.goldD,marginBottom:8}}>Sold by {ls[0].p.vendorName||"Supplier"}</div>
+        {ls.map(l=>{const min=Math.max(1,Number(l.p.shopMinQty)||1);return<div key={l.p.id} style={{display:"flex",gap:10,alignItems:"center",padding:"8px 0",borderTop:"1px solid #f1ece0"}}>
+          {(l.p.images||[])[0]?<img src={l.p.images[0]} alt="" style={{width:46,height:46,borderRadius:8,objectFit:"cover",flex:"none"}}/>:<div style={{width:46,height:46,borderRadius:8,background:T.tealBg,flex:"none"}}/>}
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:".82rem",fontWeight:600,color:T.txt,lineHeight:1.3}}>{l.p.name}</div>
+            <div style={{fontSize:".7rem",color:T.mute}}>{rupee(l.p.shopPrice)}{l.p.shopPack?" · "+l.p.shopPack:""} · GST {Number(l.p.shopGst)||0}%{min>1?" · min "+min:""}</div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:4,flex:"none"}}>
+            <button onClick={()=>setQty(l.p.id,Math.max(min,l.qty-1))} style={{width:28,height:28,borderRadius:8,border:"1px solid "+T.border,background:"#fff",cursor:"pointer"}}>−</button>
+            <b style={{minWidth:24,textAlign:"center",fontSize:".85rem"}}>{l.qty}</b>
+            <button onClick={()=>setQty(l.p.id,Math.min(999,l.qty+1))} style={{width:28,height:28,borderRadius:8,border:"1px solid "+T.border,background:"#fff",cursor:"pointer"}}>+</button>
+          </div>
+          <button onClick={()=>del(l.p.id)} aria-label="Remove" style={{border:"none",background:"none",color:T.err,cursor:"pointer",fontSize:".9rem"}}>🗑</button>
+        </div>})}
+        <div style={{borderTop:"1px solid #f1ece0",paddingTop:8,fontSize:".78rem",color:T.txt2,display:"grid",gap:2}}>
+          <div style={{display:"flex",justifyContent:"space-between"}}><span>Subtotal</span><span>{rupee(c.sub)}</span></div>
+          <div style={{display:"flex",justifyContent:"space-between"}}><span>GST</span><span>{rupee(c.gst)}</span></div>
+          <div style={{display:"flex",justifyContent:"space-between",fontWeight:700,color:T.teal,fontSize:".88rem"}}><span>Total payable to supplier</span><span>{rupee(c.total)}</span></div>
+        </div>
+      </div>})}
+      <div style={{fontWeight:700,color:T.teal,fontSize:".86rem",margin:"6px 0"}}>Delivery details</div>
+      <div style={{display:"grid",gap:8}}>
+        <input value={name} onChange={e=>setName(e.target.value)} placeholder="Name *" style={T.inp}/>
+        <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Phone *" inputMode="tel" style={T.inp}/>
+        <textarea value={addr} onChange={e=>setAddr(e.target.value)} placeholder="Full delivery address with pincode *" rows={3} style={{...T.inp,resize:"vertical"}}/>
+        <input value={note} onChange={e=>setNote(e.target.value)} placeholder="Note to supplier (optional)" style={T.inp}/>
+      </div>
+      <div style={{fontSize:".72rem",color:T.txt2,lineHeight:1.5,margin:"10px 0",background:T.goldBg,borderRadius:10,padding:"8px 12px"}}>💡 You pay the supplier <b>directly</b> after placing the order. The supplier confirms, ships and issues the GST invoice. Orders are open to verified doctors only.</div>
+      <button disabled={busy} onClick={place} style={{...T.btn,width:"100%",padding:"12px",opacity:busy?.6:1}}>{busy?"Placing…":"Place order"+(gids.length>1?"s ("+gids.length+" suppliers)":"")}</button>
+    </>}
+  </ShopSheet>;
+}
+
+// ── Doctor: my orders ────────────────────────────────────────────────────
+function MyOrdersModal({au,allUsers,onClose,onOpenCart,cartCount,sh}){
+  const[rows,setRows]=useState(null);
+  const load=()=>fbWhere("shopOrders","buyerUid",au.uid).then(setRows);
+  useEffect(()=>{load()},[]); // eslint-disable-line
+  const cancel=async o=>{if(!window.confirm("Cancel order "+o.orderNo+"?"))return;await fbSet("shopOrders",o.id,{status:"cancelled"});createNotif({toUid:o.vendorId,fromUid:au.uid,fromName:o.buyerName,fromIni:(o.buyerName||"D")[0],fromPhoto:"",type:"order",text:"cancelled order "+o.orderNo,linkType:"order",linkId:o.id,linkLabel:o.orderNo});sh("Order cancelled");load()};
+  return<ShopSheet title="📦 My orders" onClose={onClose}>
+    {cartCount>0&&<button onClick={onOpenCart} style={{...T.btn,width:"100%",padding:"10px",marginBottom:12}}>🛒 View cart ({cartCount})</button>}
+    {rows===null?<div style={{textAlign:"center",color:T.mute,padding:24}}>Loading…</div>:!rows.length?<div style={{textAlign:"center",color:T.mute,padding:"24px 10px"}}>No orders yet.</div>:rows.map(o=>{const v=(allUsers||[]).find(u=>u.id===o.vendorId);return<div key={o.id} style={{border:"1px solid "+T.border,borderRadius:12,padding:12,marginBottom:10}}>
+      <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center",marginBottom:6}}>
+        <b style={{color:T.teal}}>{o.orderNo}</b><span style={{display:"flex",gap:6,flexWrap:"wrap"}}><StChip k={o.status}/><PayChip o={o}/></span>
+      </div>
+      <div style={{fontSize:".74rem",color:T.mute,marginBottom:6}}>{o.vendorName} · {tsMs(o.createdAt)?new Date(tsMs(o.createdAt)).toLocaleDateString("en-IN"):o.date}</div>
+      {(o.items||[]).map((it,i)=><div key={i} style={{fontSize:".8rem",display:"flex",justifyContent:"space-between",gap:8}}><span>{it.name} × {it.qty}</span><span>{rupee(it.price*it.qty)}</span></div>)}
+      <div style={{display:"flex",justifyContent:"space-between",fontWeight:700,color:T.teal,marginTop:6,paddingTop:6,borderTop:"1px solid #f1ece0"}}><span>Total (incl. GST)</span><span>{rupee(o.total)}</span></div>
+      {o.tracking&&<div style={{fontSize:".76rem",marginTop:6}}>🚚 Tracking: <b>{o.tracking}</b></div>}
+      {o.status!=="cancelled"&&o.payStatus!=="paid"&&<div style={{marginTop:8}}><PayDetails v={v}/></div>}
+      {o.status==="placed"&&<button onClick={()=>cancel(o)} style={{...T.btnO,...T.btnSm,marginTop:8,color:T.err,borderColor:T.err}}>Cancel order</button>}
+    </div>})}
+  </ShopSheet>;
+}
+
+// ── Supplier: order desk ─────────────────────────────────────────────────
+function SupplierOrdersModal({au,prof,onClose,sh}){
+  const[rows,setRows]=useState(null);
+  const[pay,setPay]=useState({payUpi:prof?.payUpi||"",payBank:prof?.payBank||"",payNote:prof?.payNote||""});
+  const[track,setTrack]=useState({});
+  const load=()=>fbWhere("shopOrders","vendorId",au.uid).then(setRows);
+  useEffect(()=>{load()},[]); // eslint-disable-line
+  const savePay=async()=>{const ok=await fbSet("users",au.uid,{payUpi:pay.payUpi.trim(),payBank:pay.payBank.trim(),payNote:pay.payNote.trim()});sh(ok?"✓ Payment details saved":"Could not save")};
+  const upd=async(o,patch,msg)=>{const ok=await fbSet("shopOrders",o.id,patch);if(!ok){sh("Could not update");return}createNotif({toUid:o.buyerUid,fromUid:au.uid,fromName:o.vendorName||"Supplier",fromIni:(o.vendorName||"S")[0],fromPhoto:"",type:"order",text:msg+" · order "+o.orderNo,linkType:"order",linkId:o.id,linkLabel:o.orderNo});sh("✓ Updated");load()};
+  const live=(rows||[]).filter(o=>o.status!=="cancelled");
+  const sales=live.reduce((s,o)=>s+(Number(o.total)||0),0);
+  const fee=live.reduce((s,o)=>s+(Number(o.feeAmt)||0),0);
+  const tile=(n,l)=><div style={{background:T.goldBg,border:"1px solid "+T.border,borderRadius:12,padding:"8px 4px",textAlign:"center"}}><div style={{fontSize:"1.1rem",fontWeight:800,color:T.teal}}>{n}</div><div style={{fontSize:".62rem",color:T.txt2}}>{l}</div></div>;
+  return<ShopSheet title="📦 Supplier orders" onClose={onClose} wide={720}>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:12}}>
+      {tile(rows?live.length:"…","Orders")}{tile(rows?rupee(sales):"…","Sales (incl. GST)")}{tile(rows?rupee(fee):"…","Platform fee due")}
+    </div>
+    <details style={{border:"1px solid "+T.border,borderRadius:12,padding:"8px 12px",marginBottom:12}}>
+      <summary style={{cursor:"pointer",fontWeight:700,color:T.teal,fontSize:".84rem"}}>💳 Your payment details (shown to doctors after they order)</summary>
+      <div style={{display:"grid",gap:8,marginTop:10}}>
+        <input value={pay.payUpi} onChange={e=>setPay(p=>({...p,payUpi:e.target.value}))} placeholder="UPI ID (e.g. name@bank)" style={T.inp}/>
+        <textarea value={pay.payBank} onChange={e=>setPay(p=>({...p,payBank:e.target.value}))} placeholder={"Bank details: account name, number, IFSC"} rows={3} style={{...T.inp,resize:"vertical"}}/>
+        <input value={pay.payNote} onChange={e=>setPay(p=>({...p,payNote:e.target.value}))} placeholder="Note (e.g. share payment screenshot on WhatsApp)" style={T.inp}/>
+        <button onClick={savePay} style={{...T.btn,padding:"9px"}}>Save payment details</button>
+      </div>
+    </details>
+    {rows===null?<div style={{textAlign:"center",color:T.mute,padding:24}}>Loading…</div>:!rows.length?<div style={{textAlign:"center",color:T.mute,padding:"24px 10px"}}>No orders yet. Orders appear here when a verified doctor buys one of your approved products.</div>:rows.map(o=><div key={o.id} style={{border:"1px solid "+T.border,borderRadius:12,padding:12,marginBottom:10}}>
+      <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center",marginBottom:6}}>
+        <b style={{color:T.teal}}>{o.orderNo}</b><span style={{display:"flex",gap:6,flexWrap:"wrap"}}><StChip k={o.status}/><PayChip o={o}/></span>
+      </div>
+      <div style={{fontSize:".78rem",color:T.txt,lineHeight:1.5,marginBottom:6}}>
+        <b>{o.buyerName}</b> · <a href={"tel:"+o.buyerPhone} style={{color:T.teal}}>{o.buyerPhone}</a><br/>
+        <span style={{color:T.txt2,whiteSpace:"pre-line"}}>{o.shipTo}</span>
+        {o.buyerNote&&<div style={{color:T.goldD,marginTop:2}}>“{o.buyerNote}”</div>}
+      </div>
+      {(o.items||[]).map((it,i)=><div key={i} style={{fontSize:".8rem",display:"flex",justifyContent:"space-between",gap:8}}><span>{it.name} × {it.qty}{it.pack?" ("+it.pack+")":""}</span><span>{rupee(it.price*it.qty)}</span></div>)}
+      <div style={{display:"flex",justifyContent:"space-between",fontWeight:700,color:T.teal,marginTop:6,paddingTop:6,borderTop:"1px solid #f1ece0"}}><span>Total (incl. GST {rupee(o.gstAmt)})</span><span>{rupee(o.total)}</span></div>
+      {Number(o.feePct)>0&&<div style={{fontSize:".7rem",color:T.mute}}>Platform fee {o.feePct}% = {rupee(o.feeAmt)}</div>}
+      {o.tracking&&<div style={{fontSize:".76rem",marginTop:4}}>🚚 {o.tracking}</div>}
+      {o.status!=="cancelled"&&o.status!=="delivered"&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:10}}>
+        {o.payStatus!=="paid"&&<button onClick={()=>upd(o,{payStatus:"paid"},"Payment received")} style={{...T.btnO,...T.btnSm}}>💰 Mark payment received</button>}
+        {o.status==="placed"&&<button onClick={()=>upd(o,{status:"confirmed"},"Order confirmed")} style={{...T.btn,...T.btnSm}}>✓ Confirm</button>}
+        {o.status==="confirmed"&&<>
+          <input value={track[o.id]||""} onChange={e=>setTrack(t=>({...t,[o.id]:e.target.value}))} placeholder="Courier + tracking no." style={{...T.inp,flex:"1 1 150px",padding:"6px 10px",fontSize:".76rem"}}/>
+          <button onClick={()=>upd(o,{status:"shipped",tracking:(track[o.id]||"").trim()},"Order shipped")} style={{...T.btn,...T.btnSm}}>🚚 Mark shipped</button>
+        </>}
+        {o.status==="shipped"&&<button onClick={()=>upd(o,{status:"delivered"},"Order delivered")} style={{...T.btn,...T.btnSm}}>✓ Mark delivered</button>}
+        <button onClick={()=>{if(window.confirm("Cancel this order?"))upd(o,{status:"cancelled"},"Order cancelled")}} style={{...T.btnO,...T.btnSm,color:T.err,borderColor:T.err}}>Cancel</button>
+      </div>}
+    </div>)}
+  </ShopSheet>;
+}
+
+// ── Admin: fee %, product approvals, orders & sales ──────────────────────
+function AdminShop({products,allUsers,settings,setSettings,sh,loadData,au}){
+  const[orders,setOrders]=useState(null);
+  const[fee,setFee]=useState(String(settings.feePct??0));
+  const[ovV,setOvV]=useState("");const[ovP,setOvP]=useState("");
+  const[stF,setStF]=useState("all");
+  useEffect(()=>{fbGetAll("shopOrders","createdAt","desc",500).then(setOrders)},[]);
+  useEffect(()=>{setFee(String(settings.feePct??0))},[settings.feePct]);
+  const pending=products.filter(p=>p.shopStatus==="pending"&&p.shopOn&&p.active!==false);
+  const approved=products.filter(p=>shopOk(p)||(p.shopStatus==="approved"&&p.active!==false));
+  const live=(orders||[]).filter(o=>o.status!=="cancelled");
+  const gmv=live.reduce((s,o)=>s+(Number(o.total)||0),0);
+  const feeEarned=live.reduce((s,o)=>s+(Number(o.feeAmt)||0),0);
+  const saveSettings=async(next)=>{const ok=await fbSet("platformSettings","marketplace",next);if(ok){setSettings({...SHOP_DEFAULT,...next});sh("✓ Saved")}else sh("Could not save")};
+  const vend=id=>(allUsers||[]).find(u=>u.id===id);
+  const vName=id=>{const u=vend(id);return u?(u.companyName||u.name||id):id};
+  const decide=async(p,ok)=>{
+    let note="";if(!ok){note=window.prompt("Reason for rejecting (shown to the supplier):","")||"";}
+    const done=await fbSet("products",p.id,{shopStatus:ok?"approved":"rejected",shopNote:note,shopReviewedBy:au.email,shopReviewedAt:Date.now()});
+    if(done){createNotif({toUid:p.vendorId,fromUid:au.uid,fromName:"SKINARIO Team",fromIni:"S",fromPhoto:"",type:"order",text:ok?'approved "'+p.name+'" for the cart. Doctors can now order it.':'did not approve "'+p.name+'" for the cart'+(note?": "+note:""),linkType:"product",linkId:p.id,linkLabel:p.name});sh(ok?"✓ Approved":"Rejected");loadData()}else sh("Could not update");
+  };
+  const tile=(n,l,c)=><div style={{background:T.goldBg,border:"1px solid "+T.border,borderRadius:12,padding:"10px 6px",textAlign:"center"}}><div style={{fontSize:"1.3rem",fontWeight:800,color:c||T.teal}}>{n}</div><div style={{fontSize:".64rem",color:T.txt2,marginTop:2}}>{l}</div></div>;
+  const shown=(orders||[]).filter(o=>stF==="all"||o.status===stF);
+  const byV={};live.forEach(o=>{const r=byV[o.vendorId]=byV[o.vendorId]||{n:0,t:0,f:0};r.n++;r.t+=Number(o.total)||0;r.f+=Number(o.feeAmt)||0});
+  const shopVendors=[...new Set(products.filter(p=>p.shopOn).map(p=>p.vendorId))];
+  return<div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:14}}>
+      {tile(orders?live.length:"…","Orders")}{tile(orders?rupee(gmv):"…","Sales value")}{tile(orders?rupee(feeEarned):"…","Platform fee")}{tile(pending.length,"Awaiting approval",pending.length?"#c0392b":T.teal)}
+    </div>
+
+    <div style={{...T.card,marginBottom:14}}>
+      <div style={{fontWeight:700,color:T.teal,marginBottom:4}}>⚙️ Platform fee</div>
+      <div style={{fontSize:".74rem",color:T.mute,marginBottom:10}}>Charged on the order subtotal (before GST). Applies to new orders only; old orders keep the % they were placed with. Payment is currently made by the doctor directly to the supplier, so this is tracked as “fee due from supplier”.</div>
+      <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+        <span style={{fontSize:".82rem"}}>Default fee</span>
+        <input value={fee} onChange={e=>setFee(e.target.value)} inputMode="decimal" style={{...T.inp,width:80,textAlign:"center"}}/><span>%</span>
+        <button onClick={()=>{const n=Math.min(100,Math.max(0,Number(fee)||0));saveSettings({...settings,feePct:n})}} style={{...T.btn,...T.btnSm}}>Save</button>
+      </div>
+      <div style={{marginTop:12,fontSize:".76rem",fontWeight:600,color:T.txt2}}>Per-supplier override</div>
+      <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:6}}>
+        <select value={ovV} onChange={e=>setOvV(e.target.value)} style={{...T.inp,flex:"1 1 180px"}}><option value="">Choose supplier…</option>{shopVendors.map(id=><option key={id} value={id}>{vName(id)}</option>)}</select>
+        <input value={ovP} onChange={e=>setOvP(e.target.value)} placeholder="%" inputMode="decimal" style={{...T.inp,width:70,textAlign:"center"}}/>
+        <button onClick={()=>{if(!ovV)return;const n=Math.min(100,Math.max(0,Number(ovP)||0));saveSettings({...settings,vendorFee:{...(settings.vendorFee||{}),[ovV]:n}});setOvV("");setOvP("")}} style={{...T.btnO,...T.btnSm}}>Set</button>
+      </div>
+      {Object.keys(settings.vendorFee||{}).length>0&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>
+        {Object.entries(settings.vendorFee).map(([id,pc])=><span key={id} style={{fontSize:".72rem",background:T.tealBg,color:T.teal,padding:"4px 10px",borderRadius:999}}>{vName(id)}: <b>{pc}%</b> <span onClick={()=>{const nv={...settings.vendorFee};delete nv[id];saveSettings({...settings,vendorFee:nv})}} style={{cursor:"pointer",marginLeft:4,color:T.err}}>✕</span></span>)}
+      </div>}
+    </div>
+
+    <div style={{...T.card,marginBottom:14}}>
+      <div style={{fontWeight:700,color:T.teal,marginBottom:8}}>✅ Products awaiting approval ({pending.length})</div>
+      {!pending.length?<div style={{fontSize:".8rem",color:T.mute}}>Nothing waiting. When a supplier switches on “Sell online” for a product, it shows here.</div>:pending.map(p=>{const u=vend(p.vendorId)||{};return<div key={p.id} style={{display:"flex",gap:10,padding:"10px 0",borderTop:"1px solid #f1ece0",alignItems:"flex-start",flexWrap:"wrap"}}>
+        {(p.images||[])[0]?<img src={p.images[0]} alt="" style={{width:60,height:60,borderRadius:8,objectFit:"cover"}}/>:<div style={{width:60,height:60,borderRadius:8,background:T.tealBg}}/>}
+        <div style={{flex:"1 1 200px",minWidth:0}}>
+          <div style={{fontWeight:600,fontSize:".88rem"}}>{p.name}</div>
+          <div style={{fontSize:".74rem",color:T.txt2}}>{p.vendorName||vName(p.vendorId)} · {p.category||"—"}</div>
+          <div style={{fontSize:".78rem",marginTop:2}}><b>{rupee(p.shopPrice)}</b> · GST {Number(p.shopGst)||0}%{p.shopPack?" · "+p.shopPack:""} · min {Number(p.shopMinQty)||1}{p.mrp?" · MRP "+rupee(p.mrp):""}</div>
+          <div style={{fontSize:".7rem",color:T.mute,marginTop:2}}>{u.verified||u.vendorVerified?"✓ verified supplier":"supplier not marked verified"}{u.drugLicense||u.gstin?" · "+[u.drugLicense&&"DL "+u.drugLicense,u.gstin&&"GSTIN "+u.gstin].filter(Boolean).join(" · "):""}</div>
+          {p.description&&<div style={{fontSize:".72rem",color:T.txt2,marginTop:4,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{p.description}</div>}
+        </div>
+        <div style={{display:"flex",gap:6}}>
+          <button onClick={()=>decide(p,true)} style={{...T.btn,...T.btnSm}}>Approve</button>
+          <button onClick={()=>decide(p,false)} style={{...T.btnO,...T.btnSm,color:T.err,borderColor:T.err}}>Reject</button>
+        </div>
+      </div>})}
+      {approved.length>0&&<details style={{marginTop:10}}><summary style={{cursor:"pointer",fontSize:".78rem",color:T.teal,fontWeight:600}}>Live in cart ({approved.length})</summary>
+        {approved.map(p=><div key={p.id} style={{display:"flex",justifyContent:"space-between",gap:8,padding:"6px 0",borderTop:"1px solid #f1ece0",fontSize:".78rem"}}><span>{p.name} <span style={{color:T.mute}}>· {p.vendorName||vName(p.vendorId)}</span></span>
+          <span style={{whiteSpace:"nowrap"}}>{rupee(p.shopPrice)} <button onClick={async()=>{if(!window.confirm("Remove from cart (suspend)?"))return;await fbSet("products",p.id,{shopStatus:"rejected",shopNote:"Suspended by admin"});sh("Suspended");loadData()}} style={{...T.btnO,...T.btnSm,marginLeft:6,fontSize:".66rem",padding:"2px 8px"}}>Suspend</button></span></div>)}
+      </details>}
+    </div>
+
+    <div style={T.card}>
+      <div style={{fontWeight:700,color:T.teal,marginBottom:8}}>📈 Sales by supplier</div>
+      {!Object.keys(byV).length?<div style={{fontSize:".8rem",color:T.mute}}>No orders yet.</div>:Object.entries(byV).sort((a,b)=>b[1].t-a[1].t).map(([id,r])=><div key={id} style={{display:"flex",justifyContent:"space-between",gap:8,padding:"6px 0",borderTop:"1px solid #f1ece0",fontSize:".8rem",flexWrap:"wrap"}}><span>{vName(id)}</span><span style={{color:T.txt2}}>{r.n} orders · <b style={{color:T.teal}}>{rupee(r.t)}</b> · fee {rupee(r.f)}</span></div>)}
+      <div style={{fontWeight:700,color:T.teal,margin:"16px 0 8px"}}>🧾 All orders</div>
+      <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:8}}>
+        {[["all","All"],...ORDER_ST.map(s=>[s[0],s[1]])].map(([k,l])=><button key={k} onClick={()=>setStF(k)} style={{padding:"4px 11px",borderRadius:999,border:"1px solid "+(stF===k?T.teal:T.border),background:stF===k?T.tealBg:"#fff",color:stF===k?T.teal:T.mute,fontSize:".72rem",cursor:"pointer",fontFamily:"inherit"}}>{l}</button>)}
+      </div>
+      {orders===null?<div style={{color:T.mute,fontSize:".8rem"}}>Loading…</div>:!shown.length?<div style={{color:T.mute,fontSize:".8rem"}}>No orders.</div>:shown.map(o=><div key={o.id} style={{padding:"8px 0",borderTop:"1px solid #f1ece0",fontSize:".78rem"}}>
+        <div style={{display:"flex",justifyContent:"space-between",gap:6,flexWrap:"wrap",alignItems:"center"}}><b style={{color:T.teal}}>{o.orderNo}</b><span style={{display:"flex",gap:5}}><StChip k={o.status}/><PayChip o={o}/></span></div>
+        <div style={{color:T.txt2}}>{o.buyerName} → {o.vendorName||vName(o.vendorId)} · {(o.items||[]).map(i=>i.name+" ×"+i.qty).join(", ")}</div>
+        <div style={{color:T.mute}}>{rupee(o.total)} · fee {o.feePct||0}% ({rupee(o.feeAmt)}) · {tsMs(o.createdAt)?new Date(tsMs(o.createdAt)).toLocaleDateString("en-IN"):o.date}</div>
+      </div>)}
+    </div>
+  </div>;
+}
+
 // ═══ HOME: slow-scrolling cards of articles, case studies, videos and published papers ═══
 function ContentMarquee({articles,cases,videos,research,onArticle,onCase,onVideo,onPaper}){
   const[f,setF]=useState("all");
@@ -3232,6 +3513,9 @@ export default function App(){
   const[myLedger,setMyLedger]=useState([]); // current user's points-earning history
   const[igPost,setIgPost]=useState(null); // {item, type} when admin opens IG post generator
   const[statsOpen,setStatsOpen]=useState(()=>{try{return localStorage.getItem("sk_stats_open")==="1"}catch(e){return false}});
+  const[cart,setCart]=useState(()=>{try{const c=JSON.parse(localStorage.getItem("sk_cart")||"[]");return Array.isArray(c)?c:[]}catch(e){return[]}});
+  const[shopModal,setShopModal]=useState(null); // "cart"|"orders"|"supplier"
+  const[shopSettings,setShopSettings]=useState(SHOP_DEFAULT);
   const[waPost,setWaPost]=useState(null); // quiz object when admin opens the WhatsApp post builder
   // Android app: open shared skinario.app links inside the app (does nothing on the website)
   useEffect(()=>{
@@ -3245,6 +3529,15 @@ export default function App(){
       A.addListener&&A.addListener("appUrlOpen",e=>{if(e&&e.url)go(e.url)});
     }catch(e){}
   },[]);
+  useEffect(()=>{try{localStorage.setItem("sk_cart",JSON.stringify(cart))}catch(e){}},[cart]);
+  useEffect(()=>{if(scr!=="main")return;fbGet("platformSettings","marketplace").then(r=>{if(r)setShopSettings({...SHOP_DEFAULT,...r})})},[scr]);
+  const canBuy=prof?.accountType==="doctor"&&!!prof?.verified;   // only verified doctors can order
+  const addToCart=(p,q)=>{
+    if(!canBuy){sh("Ordering is open to verified doctors only");return}
+    const min=Math.max(1,Number(p.shopMinQty)||1);const add=q||min;
+    setCart(cs=>{const f=cs.find(c=>c.pid===p.id);return f?cs.map(c=>c.pid===p.id?{...c,qty:Math.min(999,c.qty+add)}:c):[...cs,{pid:p.id,qty:add}]});
+    sh("🛒 Added to cart");
+  };
   useEffect(()=>{   // mark users who open the Android app (for the admin "App installs" card)
     try{const c=window.Capacitor;if(au&&au.uid&&c&&c.isNativePlatform&&c.isNativePlatform()){fbSet("users",au.uid,{appPlatform:"android-app",appLastOpen:Date.now()})}}catch(e){}
   },[au&&au.uid]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -6477,7 +6770,7 @@ ${forDownload
                     else if(n.linkType==="forum"){go("forum")}
                     else if(n.linkType==="event"){const e=events.find(x=>x.id===n.linkId);if(e){setSelE(e);go("events")}}
                     else if(n.linkType==="quiz"){go("quiz")}
-                    else if(n.linkType==="enquiry"){go("home")}
+                    else if(n.linkType==="enquiry"){go("home")}else if(n.linkType==="order"){setShopModal(prof?.accountType==="doctor"?"orders":"supplier");go("home")}
                     else if(n.linkType==="follow"){if(n.linkId)viewProfile(n.linkId)}
                     else if(n.type==="team_invite"||n.type==="team_approved"||n.type==="team_request"||n.type==="team_accepted"){go("team")}
                     else if(n.type==="rsvp"&&n.eventId){const e=events.find(x=>x.id===n.eventId);if(e){setSelE(e);go("events")}}
@@ -6749,6 +7042,8 @@ ${forDownload
           {skShowConsent&&<button onClick={()=>go("consent")}><span className="hm-tagpill">NEW</span><SkIc n="clipboard" s={16}/>Generate Consent</button>}
           <button onClick={()=>go("study")}><span className="hm-tagpill">BETA</span><SkIc n="target" s={16}/>Try Study</button>
           <button onClick={()=>go("articles")}><SkIc n="file" s={16}/>Articles</button>
+          {prof?.accountType==="doctor"&&<button onClick={()=>setShopModal(cart.length?"cart":"orders")}><SkIc n="store" s={16}/>Cart &amp; Orders{cart.length>0&&<b style={{marginLeft:6,background:"#C6A15B",color:"#370011",borderRadius:999,padding:"0 7px",fontSize:".68rem"}}>{cart.length}</b>}</button>}
+          {["vendor","brand"].includes(normalizeAccountType(prof?.accountType||""))&&<button onClick={()=>setShopModal("supplier")}><SkIc n="store" s={16}/>Supplier orders</button>}
           <button className="dark" onClick={()=>go("advisor")}><span className="hm-tagpill">BETA</span><SkIc n="sparkles" s={16}/>AI Advisor</button>
         </div>
 
@@ -8864,6 +9159,7 @@ ${forDownload
                         {!off.mrp&&p.priceRange&&<div style={{fontSize:".78rem",fontWeight:600,color:T.teal}}>{p.priceRange}</div>}
                         <div style={{display:"flex",gap:6,marginLeft:"auto"}}>
                           <button onClick={e=>{e.stopPropagation();setShareOpenId(shareOpenId===p.id?null:p.id);}} style={{...T.btnO,...T.btnSm,padding:"5px 10px",fontSize:".72rem"}}>📤 Share</button>
+                          {shopOk(p)&&canBuy&&<button onClick={e=>{e.stopPropagation();addToCart(p)}} style={{...T.btn,padding:"5px 12px",fontSize:".72rem",background:"linear-gradient(135deg,#8F7133,#C6A15B)",color:"#fff",border:"none"}}>🛒 {rupee(p.shopPrice)}</button>}
                           <button onClick={async(e)=>{e.stopPropagation();setEnquiryMsg("");setEnquiryQty(1);setEnquiryModal(p);}} style={{...T.btn,padding:"5px 12px",fontSize:".72rem"}}>{isVendorInst?"Enquire / Enroll →":"Enquire →"}</button>
                         </div>
                       </div>
@@ -11716,11 +12012,32 @@ ${forDownload
                 }} style={{fontSize:".82rem"}}/>}
                 {prodUploading&&<div style={{fontSize:".72rem",color:T.mute,marginTop:4}}>⏳ Uploading...</div>}
               </div>
+              {!isInst&&<div style={{border:"1px solid #E8D5A6",background:T.goldBg,borderRadius:10,padding:12}}>
+                <label style={{display:"flex",gap:8,alignItems:"center",fontWeight:700,fontSize:".84rem",color:T.teal,cursor:"pointer"}}><input type="checkbox" checked={!!prodForm.shopOn} onChange={e=>setProdForm(p=>({...p,shopOn:e.target.checked}))}/>🛒 Sell this product online (cart)</label>
+                <div style={{fontSize:".7rem",color:T.mute,margin:"4px 0 0"}}>Verified doctors can add it to a cart and order. The SKINARIO team approves each product first. Doctors pay <b>you</b> directly. Current platform fee: <b>{feeFor(shopSettings,au.uid)}%</b>.</div>
+                {prodForm.shopOn&&<div style={{display:"grid",gap:8,marginTop:10}}>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                    <input value={prodForm.shopPrice||""} onChange={e=>setProdForm(p=>({...p,shopPrice:e.target.value.replace(/[^0-9.]/g,"")}))} placeholder="Selling price ₹ (excl. GST) *" inputMode="decimal" style={T.inp}/>
+                    <select value={prodForm.shopGst===undefined?"12":prodForm.shopGst} onChange={e=>setProdForm(p=>({...p,shopGst:e.target.value}))} style={T.inp}>{["0","5","12","18","28"].map(g=><option key={g} value={g}>GST {g}%</option>)}</select>
+                  </div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                    <input value={prodForm.shopPack||""} onChange={e=>setProdForm(p=>({...p,shopPack:e.target.value}))} placeholder="Pack (e.g. 1 box of 10)" style={T.inp}/>
+                    <input value={prodForm.shopMinQty||""} onChange={e=>setProdForm(p=>({...p,shopMinQty:e.target.value.replace(/\D/g,"")}))} placeholder="Min order qty (1)" inputMode="numeric" style={T.inp}/>
+                  </div>
+                  <select value={prodForm.shopStock||"in"} onChange={e=>setProdForm(p=>({...p,shopStock:e.target.value}))} style={T.inp}><option value="in">In stock</option><option value="out">Out of stock (hide cart button)</option></select>
+                  <div style={{fontSize:".68rem",color:T.mute}}>Prescription-only drugs and products that need a licence: list them only if you hold the required licence. The team may ask for it before approving.</div>
+                </div>}
+              </div>}
               <button onClick={async()=>{
                 if(!prodForm.name.trim()){sh(isInst?"Course title required":"Product name required");return}
+                if(!isInst&&prodForm.shopOn&&!(Number(prodForm.shopPrice)>0)){sh("Enter the selling price to sell online");return}
                 if(!prodForm.description.trim()){sh("Description required");return}
                 try{
-                  const payload={vendorId:au.uid,vendorName:prof?.companyName||prof?.instituteName||prof?.name||"",vendorEmail:au.email,vendorCategory:prof?.vendorCategory||prof?.brandCategory||"",name:prodForm.name.trim(),category:prodForm.category,description:prodForm.description.trim(),moreInfo:prodForm.moreInfo.trim(),website:prodForm.website.trim(),priceRange:prodForm.priceRange.trim(),specs:prodForm.specs.trim(),enquiryEmail:prodForm.enquiryEmail.trim()||au.email,mrp:Number(prodForm.mrp)||0,offers:prodForm.offers,images:prodImages,itemType:isInst?"course":"product",courseType:isInst?prodForm.courseType:"",courseMode:isInst?prodForm.courseMode:"",duration:isInst?prodForm.duration.trim():"",scheduledDate:isInst?prodForm.scheduledDate:"",scheduledTime:isInst?prodForm.scheduledTime:"",seatsLimit:isInst&&prodForm.seatsLimit?Number(prodForm.seatsLimit):0};
+                  const existing=editingProductId?products.find(x=>x.id===editingProductId):null;
+                  const sOn=!isInst&&!!prodForm.shopOn&&Number(prodForm.shopPrice)>0;
+                  const sameCore=existing&&existing.shopStatus==="approved"&&existing.shopOn&&Number(existing.shopPrice)===Number(prodForm.shopPrice)&&(Number(existing.shopGst)||0)===(Number(prodForm.shopGst===undefined?12:prodForm.shopGst)||0)&&Math.max(1,Number(existing.shopMinQty)||1)===Math.max(1,Number(prodForm.shopMinQty)||1);
+                  const shopPayload=isInst?{}:(sOn?{shopOn:true,shopPrice:Number(prodForm.shopPrice),shopGst:Number(prodForm.shopGst===undefined?12:prodForm.shopGst)||0,shopMinQty:Math.max(1,Number(prodForm.shopMinQty)||1),shopPack:(prodForm.shopPack||"").trim(),shopStock:prodForm.shopStock||"in",...(sameCore?{}:{shopStatus:"pending",shopNote:""})}:{shopOn:false,shopStatus:"none"});
+                  const payload={vendorId:au.uid,vendorName:prof?.companyName||prof?.instituteName||prof?.name||"",vendorEmail:au.email,vendorCategory:prof?.vendorCategory||prof?.brandCategory||"",name:prodForm.name.trim(),category:prodForm.category,description:prodForm.description.trim(),moreInfo:prodForm.moreInfo.trim(),website:prodForm.website.trim(),priceRange:prodForm.priceRange.trim(),specs:prodForm.specs.trim(),enquiryEmail:prodForm.enquiryEmail.trim()||au.email,mrp:Number(prodForm.mrp)||0,offers:prodForm.offers,images:prodImages,itemType:isInst?"course":"product",courseType:isInst?prodForm.courseType:"",courseMode:isInst?prodForm.courseMode:"",duration:isInst?prodForm.duration.trim():"",scheduledDate:isInst?prodForm.scheduledDate:"",scheduledTime:isInst?prodForm.scheduledTime:"",seatsLimit:isInst&&prodForm.seatsLimit?Number(prodForm.seatsLimit):0,...shopPayload};
                   if(editingProductId){
                     await fbSet("products",editingProductId,payload);
                     sh(isInst?"✅ Course updated!":"✅ Product updated!");
@@ -11786,9 +12103,10 @@ ${forDownload
                       {pEnqs.length>3&&<div style={{fontSize:".7rem",color:T.mute,textAlign:"center",fontStyle:"italic"}}>+{pEnqs.length-3} more in enquiry ledger</div>}
                     </div>}
 
+                    {p.shopOn&&<div style={{fontSize:".72rem",marginBottom:6,padding:"5px 10px",borderRadius:8,background:p.shopStatus==="approved"?"#e1f9ec":p.shopStatus==="rejected"?"#fde8e8":"#fef3e2",color:p.shopStatus==="approved"?"#1a7d42":p.shopStatus==="rejected"?"#c0392b":"#854f0b"}}>🛒 Cart: {p.shopStatus==="approved"?"Live — "+rupee(p.shopPrice)+(p.shopStock==="out"?" (out of stock)":""):p.shopStatus==="rejected"?"Not approved"+(p.shopNote?" — "+p.shopNote:""):"Awaiting team approval"}</div>}
                     <div style={{display:"flex",gap:6}}>
                       <button onClick={()=>{
-                        setProdForm({name:p.name||"",description:p.description||"",priceRange:p.priceRange||"",category:p.category||"",specs:p.specs||"",enquiryEmail:p.enquiryEmail||"",mrp:p.mrp?String(p.mrp):"",offers:Array.isArray(p.offers)?p.offers:[],moreInfo:p.moreInfo||"",website:p.website||"",courseType:p.courseType||"",courseMode:p.courseMode||"",duration:p.duration||"",scheduledDate:p.scheduledDate||"",scheduledTime:p.scheduledTime||"",seatsLimit:p.seatsLimit?String(p.seatsLimit):""});
+                        setProdForm({name:p.name||"",description:p.description||"",priceRange:p.priceRange||"",category:p.category||"",specs:p.specs||"",enquiryEmail:p.enquiryEmail||"",mrp:p.mrp?String(p.mrp):"",offers:Array.isArray(p.offers)?p.offers:[],moreInfo:p.moreInfo||"",website:p.website||"",courseType:p.courseType||"",courseMode:p.courseMode||"",duration:p.duration||"",scheduledDate:p.scheduledDate||"",scheduledTime:p.scheduledTime||"",seatsLimit:p.seatsLimit?String(p.seatsLimit):"",shopOn:!!p.shopOn,shopPrice:p.shopPrice?String(p.shopPrice):"",shopGst:p.shopGst!==undefined?String(p.shopGst):"12",shopMinQty:p.shopMinQty?String(p.shopMinQty):"1",shopPack:p.shopPack||"",shopStock:p.shopStock||"in"});
                         setProdImages(Array.isArray(p.images)?p.images:[]);
                         setEditingProductId(p.id);
                         setShowProdForm(true);
@@ -13284,7 +13602,7 @@ ${forDownload
         </h3>
         <div style={{position:"sticky",top:0,zIndex:30,background:T.bg,padding:"10px 0",marginBottom:16,marginInline:-12,paddingInline:12,borderBottom:"1px solid "+T.border}}>
           <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
-          {[["stats","📊 Overview"],["revenue","💰 Revenue"],["quiz","🧠 Quiz"],["articles","📰 Articles"],["resources","📚 Resources"],["videos","🎥 Videos"],["events","📅 Events"],["forum","💬 Forum"],["cases","📖 Diaries"],["ads","📢 Ads"],["news","📰 News"],["rewards","🎁 Rewards"],["vendors","🏢 Vendors"],["flagged","🚩 Flagged"],["lowreviews","⭐ Low Reviews"],["placements","📢 Placements"],["messages","✉️ Messages"],["subs","💎 Subscriptions"],["beta","🎯 Beta"],["roles","🛡️ Roles"],["submissions","📥 Submissions"],["announce","📣 Announce"],["consents","📋 Consents"],["referrals","🎁 Referrals"],["users","👥 Users"]].map(([id,l])=>{
+          {[["stats","📊 Overview"],["revenue","💰 Revenue"],["quiz","🧠 Quiz"],["articles","📰 Articles"],["resources","📚 Resources"],["videos","🎥 Videos"],["events","📅 Events"],["forum","💬 Forum"],["cases","📖 Diaries"],["ads","📢 Ads"],["news","📰 News"],["rewards","🎁 Rewards"],["vendors","🏢 Vendors"],["shop","🛒 Shop"],["flagged","🚩 Flagged"],["lowreviews","⭐ Low Reviews"],["placements","📢 Placements"],["messages","✉️ Messages"],["subs","💎 Subscriptions"],["beta","🎯 Beta"],["roles","🛡️ Roles"],["submissions","📥 Submissions"],["announce","📣 Announce"],["consents","📋 Consents"],["referrals","🎁 Referrals"],["users","👥 Users"]].map(([id,l])=>{
             const flagCount=wallPosts.filter(w=>w.active!==false&&Array.isArray(w.flags)&&w.flags.length>0).length;
             const lowRev=reviews.filter(r=>r.active!==false&&r.rating<=2).length;
             const unreadMsg=adminMessages.filter(m=>m.status!=="replied").length;
@@ -13298,7 +13616,7 @@ ${forDownload
             };
             const tabData=tabDataMap[id]||[];
             const hasNew=tabData.some(item=>{const ts=item.createdAt?.seconds?item.createdAt.seconds*1000:item.createdAt?.toMillis?item.createdAt.toMillis():typeof item.createdAt==="number"?item.createdAt:0;return ts>lastSeen;});
-            const badge=id==="messages"&&unreadMsg>0?` (${unreadMsg})`:id==="flagged"&&flagCount>0?` (${flagCount})`:id==="lowreviews"&&lowRev>0?` (${lowRev})`:"";
+            const badge=id==="shop"&&products.some(p=>p.shopStatus==="pending"&&p.shopOn&&p.active!==false)?` (${products.filter(p=>p.shopStatus==="pending"&&p.shopOn&&p.active!==false).length})`:id==="messages"&&unreadMsg>0?` (${unreadMsg})`:id==="flagged"&&flagCount>0?` (${flagCount})`:id==="lowreviews"&&lowRev>0?` (${lowRev})`:"";
             return<button key={id} onClick={()=>{setATab(id);setEdForm(null);localStorage.setItem("adm_seen_"+id,String(Date.now()));window.scrollTo({top:0,behavior:"smooth"})}} style={{padding:"8px 14px",borderRadius:10,border:`1.5px solid ${aTab===id?T.teal:T.border}`,background:aTab===id?T.tealBg:"#fff",color:aTab===id?T.teal:T.mute,cursor:"pointer",fontSize:".8rem",fontWeight:aTab===id?600:400,fontFamily:"inherit",position:"relative"}}>{l}{badge}{hasNew&&aTab!==id&&<span style={{position:"absolute",top:4,right:4,width:7,height:7,borderRadius:"50%",background:T.err}}/>}</button>;
           })}
           <button onClick={()=>{loadData();sh("✓ Refreshed")}} title="Refresh all data" style={{padding:"8px 12px",borderRadius:10,border:"1.5px solid "+T.border,background:"#fff",color:T.teal,cursor:"pointer",fontSize:".8rem",fontFamily:"inherit"}}>🔄</button>
@@ -13847,6 +14165,7 @@ ${forDownload
           </div>
         </div>}
 
+        {aTab==="shop"&&<AdminShop products={products} allUsers={allUsers} settings={shopSettings} setSettings={setShopSettings} sh={sh} loadData={loadData} au={au}/>}
         {aTab==="vendors"&&<div>
           <div style={{...T.card,marginBottom:14}}>
             <h4 style={{fontSize:"1rem",fontWeight:700,marginBottom:6,display:"flex",alignItems:"center",gap:8}}>🏢 Business Accounts</h4>
@@ -15951,6 +16270,10 @@ ${forDownload
         </div>);
       })()}
 
+      {canBuy&&cart.length>0&&!shopModal&&<button onClick={()=>setShopModal("cart")} aria-label="Open cart" style={{position:"fixed",right:14,bottom:88,zIndex:1050,width:54,height:54,borderRadius:"50%",border:"2px solid #C6A15B",background:"linear-gradient(135deg,#4a0a1e,#370011)",color:"#F1E2B8",fontSize:"1.3rem",cursor:"pointer",boxShadow:"0 6px 18px rgba(0,0,0,.35)"}}>🛒<span style={{position:"absolute",top:-4,right:-4,minWidth:20,height:20,borderRadius:10,background:"#C6A15B",color:"#370011",fontSize:".7rem",fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 4px"}}>{cart.length}</span></button>}
+      {shopModal==="cart"&&<ShopCartModal cart={cart} setCart={setCart} products={products} allUsers={allUsers} settings={shopSettings} prof={prof} au={au} sh={sh} onClose={()=>setShopModal(null)}/>}
+      {shopModal==="orders"&&<MyOrdersModal au={au} allUsers={allUsers} sh={sh} cartCount={cart.length} onOpenCart={()=>setShopModal("cart")} onClose={()=>setShopModal(null)}/>}
+      {shopModal==="supplier"&&<SupplierOrdersModal au={au} prof={prof} sh={sh} onClose={()=>setShopModal(null)}/>}
       {enquiryModal&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.45)",zIndex:1100,display:"flex",alignItems:"center",justifyContent:"center",padding:16}} onClick={()=>setEnquiryModal(null)}>
         <div style={{background:"#fff",borderRadius:14,width:"100%",maxWidth:480,padding:24,boxShadow:"0 20px 60px rgba(0,0,0,0.2)"}} onClick={e=>e.stopPropagation()}>
           <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:16,gap:12}}>
@@ -16145,7 +16468,14 @@ ${forDownload
                 <ShareBar title={p.name} url={`${SITE_URL}/?product=${p.id}`} description={p.description?.slice(0,120)} itemId={p.id} itemType="products" currentUser={au} prof={prof} onShare={handleShare}/>
               </div>
 
-              <button onClick={()=>{setSelProduct(null);setEnquiryMsg("");setEnquiryQty(1);setEnquiryModal(p);}} style={{...T.btn,padding:"10px 20px",marginTop:16,width:"100%"}}>Enquire about this product →</button>
+              {shopOk(p)&&(canBuy
+                ?<div style={{marginTop:16,border:"1.5px solid #C6A15B",background:T.goldBg,borderRadius:12,padding:12}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8,flexWrap:"wrap"}}><b style={{fontSize:"1.15rem",color:T.teal}}>{rupee(p.shopPrice)}</b><span style={{fontSize:".74rem",color:T.txt2}}>+ GST {Number(p.shopGst)||0}%{p.shopPack?" · "+p.shopPack:""}{(Number(p.shopMinQty)||1)>1?" · min order "+p.shopMinQty:""}</span></div>
+                  <div style={{fontSize:".7rem",color:T.mute,margin:"4px 0 8px"}}>Sold and shipped by {p.vendorName||"the supplier"}. You pay the supplier directly after ordering.</div>
+                  <button onClick={()=>addToCart(p)} style={{...T.btn,width:"100%",padding:"11px",background:"linear-gradient(135deg,#4a0a1e,#370011)"}}>🛒 Add to cart</button>
+                </div>
+                :<div style={{marginTop:16,fontSize:".78rem",color:T.txt2,background:T.goldBg,border:"1px dashed #C6A15B",borderRadius:10,padding:"10px 12px"}}>🔒 This product can be ordered online by <b>verified doctors</b>. {prof?.accountType==="doctor"?"Your account is awaiting verification.":""}</div>)}
+              <button onClick={()=>{setSelProduct(null);setEnquiryMsg("");setEnquiryQty(1);setEnquiryModal(p);}} style={{...T.btn,padding:"10px 20px",marginTop:12,width:"100%"}}>Enquire about this product →</button>
             </div>
           </div>
         </div>);

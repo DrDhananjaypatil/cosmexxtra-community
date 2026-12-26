@@ -252,12 +252,37 @@ service cloud.firestore {
     //    may bump the enquiries counter when they submit an enquiry ───────
     match /products/{productId} {
       allow read: if isSignedIn();
-      allow create: if isOwner('vendorId') || isCompanyMember(request.resource.data.vendorId) || isAdmin();
-      allow update: if wasOwner('vendorId')
-                    || isCompanyMember(resource.data.vendorId)
-                    || isAdmin()
+      // A supplier can never mark their own product "approved" for the cart — only an admin can.
+      allow create: if isAdmin()
+                    || ((isOwner('vendorId') || isCompanyMember(request.resource.data.vendorId))
+                        && request.resource.data.get('shopStatus', 'none') != 'approved');
+      allow update: if isAdmin()
+                    || ((wasOwner('vendorId') || isCompanyMember(resource.data.vendorId))
+                        && (request.resource.data.get('shopStatus', 'none') != 'approved'
+                            || resource.data.get('shopStatus', 'none') == 'approved'))
                     || (isSignedIn() && onlyChangedTo(['enquiries','updatedAt']));
       allow delete: if wasOwner('vendorId') || isCompanyMember(resource.data.vendorId) || isAdmin();
+    }
+
+    // ── shopOrders (shop, phase 1) — private: only the buyer, the supplier and admins can read.
+    //    The app always queries with where buyerUid/vendorId == me, which these rules allow.
+    //    Only a VERIFIED DOCTOR can create an order, and only for themselves.
+    match /shopOrders/{orderId} {
+      allow read: if isSignedIn() && (resource.data.buyerUid == request.auth.uid
+                                      || resource.data.vendorId == request.auth.uid
+                                      || isCompanyMember(resource.data.vendorId)
+                                      || isAdmin());
+      allow create: if isOwner('buyerUid')
+                    && request.resource.data.status == 'placed'
+                    && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('verified', false) == true
+                    && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('accountType', '') == 'doctor';
+      allow update: if isAdmin()
+                    || ((wasOwner('vendorId') || isCompanyMember(resource.data.vendorId))
+                        && onlyChangedTo(['status','payStatus','tracking','updatedAt']))
+                    || (wasOwner('buyerUid') && resource.data.status == 'placed'
+                        && request.resource.data.status == 'cancelled'
+                        && onlyChangedTo(['status','updatedAt']));
+      allow delete: if isAdmin();
     }
 
     // ── teamMembers — vendor's own local sales/service contacts. Read is
