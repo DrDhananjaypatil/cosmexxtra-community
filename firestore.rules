@@ -476,6 +476,20 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
       allow update: if isAdmin() || (isSignedIn() && onlyChangedTo(['attendees','updatedAt']));
     }
+    // ── appStats — anonymous visitors may bump two counters by 1; only admins read ──
+    match /appStats/{docId} {
+      allow read: if isAdmin();
+      allow create: if docId == "totals"
+        && request.resource.data.keys().hasOnly(['androidTaps','iosViews','updatedAt'])
+        && request.resource.data.get('androidTaps', 0) <= 1
+        && request.resource.data.get('iosViews', 0) <= 1;
+      allow update: if docId == "totals"
+        && request.resource.data.keys().hasOnly(['androidTaps','iosViews','updatedAt'])
+        && request.resource.data.get('androidTaps', 0) <= resource.data.get('androidTaps', 0) + 1
+        && request.resource.data.get('iosViews', 0) <= resource.data.get('iosViews', 0) + 1;
+      allow delete: if isAdmin();
+    }
+
     // Event suggestions found by the weekly agent (written by firebase-admin, which bypasses rules).
     // Only admins can read, approve (update) or reject (delete) them.
     match /eventSuggestions/{docId} {

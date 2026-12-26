@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile } from "firebase/auth";
-import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, addDoc, deleteDoc, serverTimestamp, where } from "firebase/firestore";
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, addDoc, deleteDoc, serverTimestamp, where, increment } from "firebase/firestore";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 const firebaseConfig={apiKey:"AIzaSyAzW8kouNGmK11tLIDftwlg5QEtffecYEM",authDomain:"skinario-369.firebaseapp.com",projectId:"skinario-369",storageBucket:"skinario-369.firebasestorage.app",messagingSenderId:"647411585151",appId:"1:647411585151:web:210827226e649d96b42f4a"};
@@ -2740,6 +2740,30 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
 
 
 // ═══ ANDROID APP LAUNCH ANIMATION — plays once per app start, only inside the installed Android app ═══
+// ── App install counters (anonymous, tiny): appStats/totals {androidTaps, iosViews}
+function trackApp(field){
+  try{setDoc(doc(db,"appStats","totals"),{[field]:increment(1),updatedAt:serverTimestamp()},{merge:true}).catch(()=>{})}catch(e){}
+}
+function AppInstallStats({allUsers}){
+  const[tot,setTot]=useState(null);
+  useEffect(()=>{let ok=true;fbGet("appStats","totals").then(r=>{if(ok)setTot(r||{})});return()=>{ok=false}},[]);
+  const now=Date.now(),D=86400000;
+  const appU=(allUsers||[]).filter(u=>u.appPlatform==="android-app");
+  const a7=appU.filter(u=>now-(u.appLastOpen||0)<7*D).length;
+  const a30=appU.filter(u=>now-(u.appLastOpen||0)<30*D).length;
+  const box=(n,l,c)=><div style={{background:T.goldBg,border:"1px solid "+T.border,borderRadius:12,padding:"10px 6px",textAlign:"center"}}><div style={{fontSize:"1.5rem",fontWeight:800,color:c||T.teal}}>{n}</div><div style={{fontSize:".66rem",color:T.txt2,marginTop:2,lineHeight:1.25}}>{l}</div></div>;
+  return(<div style={{...T.card,marginBottom:12}}>
+    <div style={{fontWeight:700,color:T.teal,marginBottom:8}}>📱 App installs</div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
+      {box(tot?(tot.androidTaps||0):"…","Android download taps")}
+      {box(appU.length,"Users who signed in on the Android app")}
+      {box(a7,"Active in app (7 days)",T.ok)}
+      {box(a30,"Active in app (30 days)",T.ok)}
+      {box(tot?(tot.iosViews||0):"…","iPhone guide views")}
+    </div>
+    <div style={{fontSize:".68rem",color:T.mute,marginTop:8}}>Download taps are not completed installs. App users are counted from their first sign-in after installing the new app.</div>
+  </div>);
+}
 // ── "Get the Android app" pop-up. Shows only to Android visitors in a normal browser (never inside the app, never on iPhone/desktop).
 const APK_URL="/skinario.apk";
 function showApkPrompt(){
@@ -2760,7 +2784,7 @@ function showApkPrompt(){
     d.addEventListener("click",e=>{if(e.target===d)close()});
     document.body.appendChild(d);
     document.getElementById("sk-apk-x").onclick=close;
-    d.querySelector("a.go").addEventListener("click",()=>{try{localStorage.setItem("sk_apk_dismiss",String(Date.now()))}catch(e){}setTimeout(()=>d.remove(),600)});
+    d.querySelector("a.go").addEventListener("click",()=>{trackApp("androidTaps");try{localStorage.setItem("sk_apk_dismiss",String(Date.now()))}catch(e){}setTimeout(()=>d.remove(),600)});
   }catch(e){}
 }
 // ── iPhone/iPad "Add to Home Screen" guide. Shows ONE time to iOS visitors in a browser (never when already installed).
@@ -2786,7 +2810,7 @@ function showIosPrompt(){
       +'<button type="button" id="sk-ios-x">Got it</button></div>';
     const close=()=>{try{localStorage.setItem("sk_ios_seen","1")}catch(e){}d.remove()};
     d.addEventListener("click",e=>{if(e.target===d)close()});
-    document.body.appendChild(d);
+    document.body.appendChild(d);trackApp("iosViews");
     document.getElementById("sk-ios-x").onclick=close;
   }catch(e){}
 }
@@ -3110,6 +3134,9 @@ export default function App(){
       A.addListener&&A.addListener("appUrlOpen",e=>{if(e&&e.url)go(e.url)});
     }catch(e){}
   },[]);
+  useEffect(()=>{   // mark users who open the Android app (for the admin "App installs" card)
+    try{const c=window.Capacitor;if(au&&au.uid&&c&&c.isNativePlatform&&c.isNativePlatform()){fbSet("users",au.uid,{appPlatform:"android-app",appLastOpen:Date.now()})}}catch(e){}
+  },[au&&au.uid]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{const t=setTimeout(()=>{showApkPrompt();showIosPrompt()},6000);return()=>clearTimeout(t)},[]);   // Android browser visitors: offer the APK
   useEffect(()=>{playNativeIntro()},[]);   // Android app launch animation (does nothing on the website)
   const[profileLedger,setProfileLedger]=useState([]); // viewed user's ledger (admin only)
@@ -13146,7 +13173,7 @@ ${forDownload
           <button onClick={()=>{loadData();sh("✓ Refreshed")}} title="Refresh all data" style={{padding:"8px 12px",borderRadius:10,border:"1.5px solid "+T.border,background:"#fff",color:T.teal,cursor:"pointer",fontSize:".8rem",fontFamily:"inherit"}}>🔄</button>
           </div>
         </div>
-        {aTab==="stats"&&<><div style={T.card}><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10}}>{[["Articles",articles.length],["Resources",resources.length],["Videos",videos.length],["Forum",forumPosts.length],["Cases",cases.length],["Quizzes",quizzes.length],["Users",allUsers.length],["Events",events.length],["Ads",ads.length],["Wall posts",wallPosts.filter(w=>w.active!==false).length],["Products/Courses",products.filter(p=>p.active!==false).length],["Reviews",reviews.filter(r=>r.active!==false).length]].map(([l,v])=><div key={l} style={{textAlign:"center",padding:14,background:T.bg,borderRadius:10}}><div style={{fontSize:"1.4rem",fontWeight:700,color:T.teal}}>{v}</div><div style={{fontSize:".6rem",color:T.mute,textTransform:"uppercase"}}>{l}</div></div>)}</div></div>
+        {aTab==="stats"&&<><AppInstallStats allUsers={allUsers}/><div style={T.card}><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10}}>{[["Articles",articles.length],["Resources",resources.length],["Videos",videos.length],["Forum",forumPosts.length],["Cases",cases.length],["Quizzes",quizzes.length],["Users",allUsers.length],["Events",events.length],["Ads",ads.length],["Wall posts",wallPosts.filter(w=>w.active!==false).length],["Products/Courses",products.filter(p=>p.active!==false).length],["Reviews",reviews.filter(r=>r.active!==false).length]].map(([l,v])=><div key={l} style={{textAlign:"center",padding:14,background:T.bg,borderRadius:10}}><div style={{fontSize:"1.4rem",fontWeight:700,color:T.teal}}>{v}</div><div style={{fontSize:".6rem",color:T.mute,textTransform:"uppercase"}}>{l}</div></div>)}</div></div>
 
           {/* User breakdown by account type */}
           {(()=>{
