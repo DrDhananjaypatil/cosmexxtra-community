@@ -268,21 +268,38 @@ service cloud.firestore {
     //    The app always queries with where buyerUid/vendorId == me, which these rules allow.
     //    Only a VERIFIED DOCTOR can create an order, and only for themselves.
     match /shopOrders/{orderId} {
+      // Online (Razorpay) orders are locked: once paid, only the server (api/pay.js) may refund,
+      // deliver or release money. Clients can still read and use the normal steps.
+      function rzPaid() { return resource.data.get('payMode', '') == 'razorpay_route' && resource.data.get('payStatus', '') == 'paid'; }
       allow read: if isSignedIn() && (resource.data.buyerUid == request.auth.uid
                                       || resource.data.vendorId == request.auth.uid
                                       || isCompanyMember(resource.data.vendorId)
                                       || isAdmin());
       allow create: if isOwner('buyerUid')
                     && request.resource.data.status == 'placed'
+                    && request.resource.data.get('payStatus', '') == 'pending'
+                    && request.resource.data.get('payMode', '') == 'direct_to_supplier'
+                    && !request.resource.data.keys().hasAny(['rzOrderId','rzPaymentId','settlement','rzAmount','releaseAfter','disputed'])
                     && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('verified', false) == true
                     && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('accountType', '') == 'doctor';
       allow update: if isAdmin()
                     || ((wasOwner('vendorId') || isCompanyMember(resource.data.vendorId))
-                        && onlyChangedTo(['status','payStatus','tracking','updatedAt']))
+                        && onlyChangedTo(['status','payStatus','tracking','updatedAt'])
+                        && (resource.data.get('payMode', '') != 'razorpay_route'
+                            || (request.resource.data.payStatus == resource.data.get('payStatus', '')
+                                && (!rzPaid() || request.resource.data.status in ['placed','confirmed','shipped']))))
                     || (wasOwner('buyerUid') && resource.data.status == 'placed'
+                        && resource.data.get('payStatus', 'pending') == 'pending'
                         && request.resource.data.status == 'cancelled'
                         && onlyChangedTo(['status','updatedAt']));
       allow delete: if isAdmin();
+    }
+
+    // ── vendorPayAccounts — supplier's Razorpay linked account id. Written ONLY by the
+    //    server (api/pay.js, admin SDK). Owner and admin can read (no bank numbers stored here). ──
+    match /vendorPayAccounts/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
     }
 
     // ── teamMembers — vendor's own local sales/service contacts. Read is

@@ -2669,7 +2669,7 @@ function EventSuggestions({sh,onApproved}){
 // (UPI / bank). SKINARIO records every order and a platform-fee % (default 0, set in Admin → Shop).
 // Razorpay Route can be added later without changing the order records.
 // ═══════════════════════════════════════════════════════════════════════════
-const SHOP_DEFAULT={feePct:0,vendorFee:{}};
+const SHOP_DEFAULT={feePct:0,vendorFee:{},onlinePct:0};
 const rupee=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
 const tsMs=x=>x?.seconds?x.seconds*1000:x?.toMillis?x.toMillis():typeof x==="number"?x:0;
 const shopOk=p=>!!(p&&p.active!==false&&p.shopOn&&p.shopStatus==="approved"&&Number(p.shopPrice)>0&&p.shopStock!=="out");
@@ -2691,7 +2691,38 @@ function ShopSheet({title,onClose,children,wide}){
   </div>;
 }
 const StChip=({k})=>{const s=stOf(k);return<span style={{fontSize:".66rem",fontWeight:700,padding:"3px 9px",borderRadius:999,background:s[3],color:s[2],whiteSpace:"nowrap"}}>{s[1]}</span>};
-const PayChip=({o})=>o.status==="cancelled"?null:<span style={{fontSize:".66rem",fontWeight:700,padding:"3px 9px",borderRadius:999,background:o.payStatus==="paid"?"#e1f9ec":"#fef3e2",color:o.payStatus==="paid"?"#1a7d42":"#854f0b",whiteSpace:"nowrap"}}>{o.payStatus==="paid"?"Payment received":"Payment pending"}</span>;
+async function payApi(action,body){
+  const u=auth.currentUser;if(!u)throw new Error("Please sign in again");
+  const tok=await u.getIdToken();
+  const r=await fetch("/api/pay",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({action,...(body||{})})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.error)throw new Error(j.error||"Request failed ("+r.status+")");
+  return j;
+}
+function loadRz(){return new Promise((res,rej)=>{if(window.Razorpay)return res();const sc=document.createElement("script");sc.src="https://checkout.razorpay.com/v1/checkout.js";sc.onload=res;sc.onerror=()=>rej(new Error("Could not load the payment window. Check your internet."));document.body.appendChild(sc)})}
+// Opens Razorpay checkout for one order. Resolves true when paid.
+async function payOnline(o,sh){
+  const c=await payApi("create",{orderId:o.id});
+  await loadRz();
+  return new Promise(resolve=>{
+    const rzp=new window.Razorpay({key:c.keyId,order_id:c.rzOrderId,amount:c.amount,currency:"INR",name:"SKINARIO",description:"Order "+c.orderNo,prefill:c.prefill,theme:{color:"#50051B"},
+      handler:async r=>{try{await payApi("verify",r);resolve(true)}catch(e){sh(e.message+" If money was deducted, it will update here shortly.");resolve(false)}},
+      modal:{ondismiss:()=>resolve(false)}});
+    rzp.on("payment.failed",()=>sh("Payment failed. You can try again."));
+    rzp.open();
+  });
+}
+const PayChip=({o})=>(o.status==="cancelled"&&o.payStatus!=="refunded")?null:<span style={{fontSize:".66rem",fontWeight:700,padding:"3px 9px",borderRadius:999,background:o.payStatus==="refunded"?"#eef3fb":o.payStatus==="paid"?"#e1f9ec":"#fef3e2",color:o.payStatus==="refunded"?"#1f3a6b":o.payStatus==="paid"?"#1a7d42":"#854f0b",whiteSpace:"nowrap"}}>{o.payStatus==="refunded"?"Refunded":o.payStatus==="paid"?(o.payMode==="razorpay_route"?"Paid online":"Payment received"):"Payment pending"}</span>;
+const SettleNote=({o,who})=>{
+  if(o.payMode!=="razorpay_route"||o.payStatus!=="paid")return null;
+  const on=tsMs(o.releaseAfter)?new Date(tsMs(o.releaseAfter)).toLocaleDateString("en-IN"):"";
+  let t,c="#8F7133",bg="#FBF6EA";
+  if(o.settlement==="released"){t=who==="vendor"?"✅ Payout released: "+rupee(o.vendorNet)+" (reaches your bank in Razorpay's next settlement)":"✅ Supplier has been paid";c="#1a7d42";bg="#e9f8ef"}
+  else if(o.disputed){t=who==="vendor"?"⚠️ The doctor reported a problem. Payout is on hold while SKINARIO reviews.":"⚠️ Problem reported. Your payment stays on hold while SKINARIO reviews. We will contact you.";c="#c0392b";bg="#fdecea"}
+  else if(o.status==="delivered"){t=who==="vendor"?"🔒 Paid online. Your payout of "+rupee(o.vendorNet)+" is released when the doctor confirms"+(on?" or automatically on "+on:"")+".":"🔒 Payment is held. Tap “Received” if all is fine"+(on?", or it is released to the supplier automatically on "+on:"")+"."}
+  else{t=who==="vendor"?"🔒 Paid online. Your payout of "+rupee(o.vendorNet)+" is released after delivery. Please ship it.":"🔒 Your payment is held safely by SKINARIO until the supplier delivers."}
+  return<div style={{fontSize:".74rem",lineHeight:1.5,background:bg,color:c,borderRadius:10,padding:"7px 11px",marginTop:8}}>{t}</div>;
+};
 const PayDetails=({v})=>{
   if(!v||(!v.payUpi&&!v.payBank&&!v.payNote))return<div style={{fontSize:".74rem",color:T.mute,fontStyle:"italic"}}>The supplier has not added payment details yet. They will contact you.</div>;
   return<div style={{background:T.goldBg,border:"1px solid #E8D5A6",borderRadius:10,padding:"9px 12px",fontSize:".78rem",color:T.txt,lineHeight:1.55}}>
@@ -2710,6 +2741,8 @@ function ShopCartModal({cart,setCart,products,allUsers,settings,prof,au,onClose,
   const[note,setNote]=useState("");
   const[busy,setBusy]=useState(false);
   const[done,setDone]=useState(null);
+  const[paidIds,setPaidIds]=useState({});const[payBusy,setPayBusy]=useState("");
+  const payNow=async o=>{setPayBusy(o.id);try{const ok=await payOnline(o,sh);if(ok){setPaidIds(m=>({...m,[o.id]:true}));sh("✓ Payment successful")}}catch(e){sh(e.message)}setPayBusy("")};
   const lines=cart.map(c=>({p:products.find(x=>x.id===c.pid),qty:c.qty})).filter(l=>l.p&&shopOk(l.p));
   const groups={};lines.forEach(l=>{(groups[l.p.vendorId]=groups[l.p.vendorId]||[]).push(l)});
   const gids=Object.keys(groups);
@@ -2740,10 +2773,15 @@ function ShopCartModal({cart,setCart,products,allUsers,settings,prof,au,onClose,
     setBusy(false);
   };
   if(done)return<ShopSheet title="✅ Order placed" onClose={onClose}>
-    <div style={{fontSize:".86rem",color:T.txt2,marginBottom:12,lineHeight:1.5}}>Your {done.length>1?done.length+" orders have":"order has"} been sent to the supplier{done.length>1?"s":""}. <b>Please pay each supplier directly</b> using the details below. They confirm and ship after payment.</div>
+    <div style={{fontSize:".86rem",color:T.txt2,marginBottom:12,lineHeight:1.5}}>Your {done.length>1?done.length+" orders have":"order has"} been sent to the supplier{done.length>1?"s":""}. <b>Please pay now</b>: online where offered, otherwise directly to the supplier. They confirm and ship after payment.</div>
     {done.map(o=>{const v=(allUsers||[]).find(u=>u.id===o.vendorId);return<div key={o.id} style={{border:"1px solid "+T.border,borderRadius:12,padding:12,marginBottom:10}}>
       <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginBottom:6}}><b>{o.vendorName}</b><span style={{color:T.teal,fontWeight:700}}>{o.orderNo} · {rupee(o.total)}</span></div>
-      <PayDetails v={v}/>
+      {paidIds[o.id]?<div style={{background:"#e9f8ef",color:"#1a7d42",borderRadius:10,padding:"9px 12px",fontSize:".82rem",fontWeight:600}}>✅ Paid online. SKINARIO holds it safely until you receive the goods.</div>
+      :v&&v.payOnline?<>
+        <button disabled={payBusy===o.id} onClick={()=>payNow(o)} style={{...T.btn,width:"100%",padding:"11px",opacity:payBusy===o.id?.6:1}}>{payBusy===o.id?"Opening…":"💳 Pay "+rupee(o.total)+" online (UPI / card / netbanking)"}</button>
+        <div style={{fontSize:".68rem",color:T.mute,margin:"6px 0 4px",textAlign:"center"}}>Secure payment. Held by SKINARIO until delivery.</div>
+        <details><summary style={{cursor:"pointer",fontSize:".72rem",color:T.teal}}>Or pay the supplier directly</summary><div style={{marginTop:6}}><PayDetails v={v}/></div></details>
+      </>:<PayDetails v={v}/>}
     </div>})}
     <button onClick={onClose} style={{...T.btn,width:"100%",padding:"11px"}}>Done</button>
   </ShopSheet>;
@@ -2777,7 +2815,7 @@ function ShopCartModal({cart,setCart,products,allUsers,settings,prof,au,onClose,
         <textarea value={addr} onChange={e=>setAddr(e.target.value)} placeholder="Full delivery address with pincode *" rows={3} style={{...T.inp,resize:"vertical"}}/>
         <input value={note} onChange={e=>setNote(e.target.value)} placeholder="Note to supplier (optional)" style={T.inp}/>
       </div>
-      <div style={{fontSize:".72rem",color:T.txt2,lineHeight:1.5,margin:"10px 0",background:T.goldBg,borderRadius:10,padding:"8px 12px"}}>💡 You pay the supplier <b>directly</b> after placing the order. The supplier confirms, ships and issues the GST invoice. Orders are open to verified doctors only.</div>
+      <div style={{fontSize:".72rem",color:T.txt2,lineHeight:1.5,margin:"10px 0",background:T.goldBg,borderRadius:10,padding:"8px 12px"}}>💡 After placing the order you can pay <b>online</b> (money is held by SKINARIO until delivery) or, if a supplier has not enabled online payment, pay them directly. The supplier confirms, ships and issues the GST invoice. Orders are open to verified doctors only.</div>
       <button disabled={busy} onClick={place} style={{...T.btn,width:"100%",padding:"12px",opacity:busy?.6:1}}>{busy?"Placing…":"Place order"+(gids.length>1?"s ("+gids.length+" suppliers)":"")}</button>
     </>}
   </ShopSheet>;
@@ -2788,7 +2826,15 @@ function MyOrdersModal({au,allUsers,onClose,onOpenCart,cartCount,sh}){
   const[rows,setRows]=useState(null);
   const load=()=>fbWhere("shopOrders","buyerUid",au.uid).then(setRows);
   useEffect(()=>{load()},[]); // eslint-disable-line
-  const cancel=async o=>{if(!window.confirm("Cancel order "+o.orderNo+"?"))return;await fbSet("shopOrders",o.id,{status:"cancelled"});createNotif({toUid:o.vendorId,fromUid:au.uid,fromName:o.buyerName,fromIni:(o.buyerName||"D")[0],fromPhoto:"",type:"order",text:"cancelled order "+o.orderNo,linkType:"order",linkId:o.id,linkLabel:o.orderNo});sh("Order cancelled");load()};
+  const[busyId,setBusyId]=useState("");
+  const run=async(o,fn,okMsg)=>{setBusyId(o.id);try{await fn();if(okMsg)sh(okMsg)}catch(e){sh(e.message)}setBusyId("");load()};
+  const payNow=o=>run(o,async()=>{const ok=await payOnline(o,sh);if(ok)sh("✓ Payment successful")});
+  const dispute=o=>{const r=window.prompt("What is the problem? (e.g. not received, damaged, wrong item)","");if(r===null)return;run(o,()=>payApi("dispute",{orderId:o.id,reason:r}),"Reported. SKINARIO will contact you.")};
+  const cancel=async o=>{
+    const online=o.payMode==="razorpay_route"&&o.payStatus==="paid";
+    if(!window.confirm(online?"Cancel order "+o.orderNo+" and refund your online payment?":"Cancel order "+o.orderNo+"?"))return;
+    if(online){run(o,()=>payApi("refund",{orderId:o.id}),"Order cancelled. Refund is on its way.");return}
+    await fbSet("shopOrders",o.id,{status:"cancelled"});createNotif({toUid:o.vendorId,fromUid:au.uid,fromName:o.buyerName,fromIni:(o.buyerName||"D")[0],fromPhoto:"",type:"order",text:"cancelled order "+o.orderNo,linkType:"order",linkId:o.id,linkLabel:o.orderNo});sh("Order cancelled");load()};
   return<ShopSheet title="📦 My orders" onClose={onClose}>
     {cartCount>0&&<button onClick={onOpenCart} style={{...T.btn,width:"100%",padding:"10px",marginBottom:12}}>🛒 View cart ({cartCount})</button>}
     {rows===null?<div style={{textAlign:"center",color:T.mute,padding:24}}>Loading…</div>:!rows.length?<div style={{textAlign:"center",color:T.mute,padding:"24px 10px"}}>No orders yet.</div>:rows.map(o=>{const v=(allUsers||[]).find(u=>u.id===o.vendorId);return<div key={o.id} style={{border:"1px solid "+T.border,borderRadius:12,padding:12,marginBottom:10}}>
@@ -2799,10 +2845,53 @@ function MyOrdersModal({au,allUsers,onClose,onOpenCart,cartCount,sh}){
       {(o.items||[]).map((it,i)=><div key={i} style={{fontSize:".8rem",display:"flex",justifyContent:"space-between",gap:8}}><span>{it.name} × {it.qty}</span><span>{rupee(it.price*it.qty)}</span></div>)}
       <div style={{display:"flex",justifyContent:"space-between",fontWeight:700,color:T.teal,marginTop:6,paddingTop:6,borderTop:"1px solid #f1ece0"}}><span>Total (incl. GST)</span><span>{rupee(o.total)}</span></div>
       {o.tracking&&<div style={{fontSize:".76rem",marginTop:6}}>🚚 Tracking: <b>{o.tracking}</b></div>}
-      {o.status!=="cancelled"&&o.payStatus!=="paid"&&<div style={{marginTop:8}}><PayDetails v={v}/></div>}
-      {o.status==="placed"&&<button onClick={()=>cancel(o)} style={{...T.btnO,...T.btnSm,marginTop:8,color:T.err,borderColor:T.err}}>Cancel order</button>}
+      <SettleNote o={o} who="buyer"/>
+      {o.status!=="cancelled"&&o.payStatus!=="paid"&&o.payStatus!=="refunded"&&<div style={{marginTop:8}}>
+        {v&&v.payOnline&&<button disabled={busyId===o.id} onClick={()=>payNow(o)} style={{...T.btn,width:"100%",padding:"10px",marginBottom:8,opacity:busyId===o.id?.6:1}}>💳 Pay {rupee(o.total)} online</button>}
+        {v&&v.payOnline?<details><summary style={{cursor:"pointer",fontSize:".72rem",color:T.teal}}>Or pay the supplier directly</summary><div style={{marginTop:6}}><PayDetails v={v}/></div></details>:<PayDetails v={v}/>}
+      </div>}
+      {o.payMode==="razorpay_route"&&o.payStatus==="paid"&&o.settlement==="held"&&!o.disputed&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>
+        {o.status==="delivered"&&<button disabled={busyId===o.id} onClick={()=>run(o,()=>payApi("confirm",{orderId:o.id}),"Thank you. Payment released to the supplier.")} style={{...T.btn,...T.btnSm}}>✓ Received, release payment</button>}
+        {(o.status==="shipped"||o.status==="delivered")&&<button disabled={busyId===o.id} onClick={()=>dispute(o)} style={{...T.btnO,...T.btnSm,color:T.err,borderColor:T.err}}>Report a problem</button>}
+      </div>}
+      {o.status==="placed"&&o.payStatus!=="refunded"&&<button onClick={()=>cancel(o)} style={{...T.btnO,...T.btnSm,marginTop:8,color:T.err,borderColor:T.err}}>Cancel order</button>}
     </div>})}
   </ShopSheet>;
+}
+
+// ── Supplier: set up online payments (Razorpay linked account) ───────────
+function OnlinePayBox({sh,au}){
+  const[st,setSt]=useState(null);const[open,setOpen]=useState(false);const[busy,setBusy]=useState(false);
+  const[f,setF]=useState({legalName:"",businessType:"proprietorship",pan:"",gst:"",email:au?.email||"",phone:"",beneficiaryName:"",accountNumber:"",account2:"",ifsc:"",tnc:false});
+  const set=k=>e=>setF(x=>({...x,[k]:e.target.type==="checkbox"?e.target.checked:e.target.value}));
+  useEffect(()=>{payApi("me").then(setSt).catch(()=>setSt({connected:false,error:true}))},[]);
+  const save=async()=>{
+    if(f.accountNumber.replace(/\s/g,"")!==f.account2.replace(/\s/g,"")){sh("Bank account numbers do not match");return}
+    setBusy(true);try{const r=await payApi("onboard",f);sh("✓ Online payments connected. "+(r.note||""));setSt({connected:true,status:r.status,bankLast4:f.accountNumber.slice(-4)});setOpen(false)}catch(e){sh(e.message)}setBusy(false)};
+  const lab=(t)=><div style={{fontSize:".66rem",color:T.mute,margin:"4px 0 2px"}}>{t}</div>;
+  if(st===null)return null;
+  return<div style={{border:"1px solid "+(st.connected?"#bfe6cd":T.gold),background:st.connected?"#f3fbf6":T.goldBg,borderRadius:12,padding:"10px 12px",marginBottom:12}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+      <div style={{fontWeight:700,color:st.connected?"#1a7d42":T.teal,fontSize:".84rem"}}>{st.connected?"✅ Online payments ON":"💳 Get paid online"}</div>
+      {!st.connected&&<button onClick={()=>setOpen(o=>!o)} style={{...T.btn,...T.btnSm}}>{open?"Close":"Set up"}</button>}
+    </div>
+    {st.connected?<div style={{fontSize:".74rem",color:T.txt2,marginTop:4,lineHeight:1.5}}>Doctors can pay you online. Money is released to your bank (a/c ••••{st.bankLast4||"----"}) after delivery. Status: <b>{st.status||"created"}</b>{st.status==="created"?" (bank verification takes ~15 min)":""}.</div>
+    :<div style={{fontSize:".74rem",color:T.txt2,marginTop:4,lineHeight:1.5}}>Let doctors pay by UPI / card / netbanking. SKINARIO holds the money until delivery, then pays your bank. One-time setup.</div>}
+    {open&&!st.connected&&<div style={{display:"grid",gap:2,marginTop:10}}>
+      {lab("Legal business name (as on PAN)")}<input value={f.legalName} onChange={set("legalName")} style={T.inp}/>
+      {lab("Business type")}<select value={f.businessType} onChange={set("businessType")} style={T.inp}>{[["individual","Individual"],["proprietorship","Proprietorship"],["partnership","Partnership"],["private_limited","Private Limited"],["public_limited","Public Limited"],["llp","LLP"],["trust","Trust"],["society","Society"],["ngo","NGO"]].map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
+      {lab("PAN of the business / owner")}<input value={f.pan} onChange={set("pan")} placeholder="ABCDE1234F" maxLength={10} style={{...T.inp,textTransform:"uppercase"}}/>
+      {lab("GSTIN (if registered)")}<input value={f.gst} onChange={set("gst")} placeholder="27ABCDE1234F1Z5" maxLength={15} style={{...T.inp,textTransform:"uppercase"}}/>
+      {lab("Email")}<input value={f.email} onChange={set("email")} style={T.inp}/>
+      {lab("Mobile (10 digits)")}<input value={f.phone} onChange={set("phone")} inputMode="tel" maxLength={10} style={T.inp}/>
+      {lab("Account holder name (as in bank)")}<input value={f.beneficiaryName} onChange={set("beneficiaryName")} style={T.inp}/>
+      {lab("Bank account number")}<input value={f.accountNumber} onChange={set("accountNumber")} inputMode="numeric" style={T.inp}/>
+      {lab("Re-enter account number")}<input value={f.account2} onChange={set("account2")} inputMode="numeric" style={T.inp}/>
+      {lab("IFSC")}<input value={f.ifsc} onChange={set("ifsc")} placeholder="HDFC0001234" maxLength={11} style={{...T.inp,textTransform:"uppercase"}}/>
+      <label style={{display:"flex",gap:8,alignItems:"flex-start",fontSize:".72rem",color:T.txt2,margin:"8px 0",lineHeight:1.45}}><input type="checkbox" checked={f.tnc} onChange={set("tnc")} style={{marginTop:2}}/><span>I confirm these details are correct, I am authorised to give them, and I accept Razorpay's linked-account terms. SKINARIO's platform fee (if any) is deducted from each order before payout.</span></label>
+      <button disabled={busy} onClick={save} style={{...T.btn,padding:"10px",opacity:busy?.6:1}}>{busy?"Connecting…":"Connect online payments"}</button>
+    </div>}
+  </div>;
 }
 
 // ── Supplier: order desk ─────────────────────────────────────────────────
@@ -2813,15 +2902,17 @@ function SupplierOrdersModal({au,prof,onClose,sh}){
   const load=()=>fbWhere("shopOrders","vendorId",au.uid).then(setRows);
   useEffect(()=>{load()},[]); // eslint-disable-line
   const savePay=async()=>{const ok=await fbSet("users",au.uid,{payUpi:pay.payUpi.trim(),payBank:pay.payBank.trim(),payNote:pay.payNote.trim()});sh(ok?"✓ Payment details saved":"Could not save")};
+  const runApi=async(o,action,msg)=>{try{await payApi(action,{orderId:o.id});sh("✓ "+msg);load()}catch(e){sh(e.message)}};
   const upd=async(o,patch,msg)=>{const ok=await fbSet("shopOrders",o.id,patch);if(!ok){sh("Could not update");return}createNotif({toUid:o.buyerUid,fromUid:au.uid,fromName:o.vendorName||"Supplier",fromIni:(o.vendorName||"S")[0],fromPhoto:"",type:"order",text:msg+" · order "+o.orderNo,linkType:"order",linkId:o.id,linkLabel:o.orderNo});sh("✓ Updated");load()};
   const live=(rows||[]).filter(o=>o.status!=="cancelled");
   const sales=live.reduce((s,o)=>s+(Number(o.total)||0),0);
-  const fee=live.reduce((s,o)=>s+(Number(o.feeAmt)||0),0);
+  const fee=live.filter(o=>o.payMode!=="razorpay_route").reduce((s,o)=>s+(Number(o.feeAmt)||0),0);
   const tile=(n,l)=><div style={{background:T.goldBg,border:"1px solid "+T.border,borderRadius:12,padding:"8px 4px",textAlign:"center"}}><div style={{fontSize:"1.1rem",fontWeight:800,color:T.teal}}>{n}</div><div style={{fontSize:".62rem",color:T.txt2}}>{l}</div></div>;
   return<ShopSheet title="📦 Supplier orders" onClose={onClose} wide={720}>
     <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:12}}>
       {tile(rows?live.length:"…","Orders")}{tile(rows?rupee(sales):"…","Sales (incl. GST)")}{tile(rows?rupee(fee):"…","Platform fee due")}
     </div>
+    <OnlinePayBox sh={sh} au={au}/>
     <details style={{border:"1px solid "+T.border,borderRadius:12,padding:"8px 12px",marginBottom:12}}>
       <summary style={{cursor:"pointer",fontWeight:700,color:T.teal,fontSize:".84rem"}}>💳 Your payment details (shown to doctors after they order)</summary>
       <div style={{display:"grid",gap:8,marginTop:10}}>
@@ -2842,17 +2933,18 @@ function SupplierOrdersModal({au,prof,onClose,sh}){
       </div>
       {(o.items||[]).map((it,i)=><div key={i} style={{fontSize:".8rem",display:"flex",justifyContent:"space-between",gap:8}}><span>{it.name} × {it.qty}{it.pack?" ("+it.pack+")":""}</span><span>{rupee(it.price*it.qty)}</span></div>)}
       <div style={{display:"flex",justifyContent:"space-between",fontWeight:700,color:T.teal,marginTop:6,paddingTop:6,borderTop:"1px solid #f1ece0"}}><span>Total (incl. GST {rupee(o.gstAmt)})</span><span>{rupee(o.total)}</span></div>
-      {Number(o.feePct)>0&&<div style={{fontSize:".7rem",color:T.mute}}>Platform fee {o.feePct}% = {rupee(o.feeAmt)}</div>}
+      {Number(o.feePct)>0&&<div style={{fontSize:".7rem",color:T.mute}}>Platform fee {o.feePct}% = {rupee(o.feeAmt)}{o.payMode==="razorpay_route"?" (deducted from your payout)":""}{Number(o.onlineFeeAmt)>0?" · online payment charge "+rupee(o.onlineFeeAmt):""}</div>}
+      <SettleNote o={o} who="vendor"/>
       {o.tracking&&<div style={{fontSize:".76rem",marginTop:4}}>🚚 {o.tracking}</div>}
       {o.status!=="cancelled"&&o.status!=="delivered"&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:10}}>
-        {o.payStatus!=="paid"&&<button onClick={()=>upd(o,{payStatus:"paid"},"Payment received")} style={{...T.btnO,...T.btnSm}}>💰 Mark payment received</button>}
+        {o.payStatus!=="paid"&&o.payMode!=="razorpay_route"&&<button onClick={()=>upd(o,{payStatus:"paid"},"Payment received")} style={{...T.btnO,...T.btnSm}}>💰 Mark payment received</button>}
         {o.status==="placed"&&<button onClick={()=>upd(o,{status:"confirmed"},"Order confirmed")} style={{...T.btn,...T.btnSm}}>✓ Confirm</button>}
         {o.status==="confirmed"&&<>
           <input value={track[o.id]||""} onChange={e=>setTrack(t=>({...t,[o.id]:e.target.value}))} placeholder="Courier + tracking no." style={{...T.inp,flex:"1 1 150px",padding:"6px 10px",fontSize:".76rem"}}/>
           <button onClick={()=>upd(o,{status:"shipped",tracking:(track[o.id]||"").trim()},"Order shipped")} style={{...T.btn,...T.btnSm}}>🚚 Mark shipped</button>
         </>}
-        {o.status==="shipped"&&<button onClick={()=>upd(o,{status:"delivered"},"Order delivered")} style={{...T.btn,...T.btnSm}}>✓ Mark delivered</button>}
-        <button onClick={()=>{if(window.confirm("Cancel this order?"))upd(o,{status:"cancelled"},"Order cancelled")}} style={{...T.btnO,...T.btnSm,color:T.err,borderColor:T.err}}>Cancel</button>
+        {o.status==="shipped"&&<button onClick={()=>o.payMode==="razorpay_route"&&o.payStatus==="paid"?runApi(o,"deliver","Marked delivered"):upd(o,{status:"delivered"},"Order delivered")} style={{...T.btn,...T.btnSm}}>✓ Mark delivered</button>}
+        <button onClick={()=>{const on=o.payMode==="razorpay_route"&&o.payStatus==="paid";if(window.confirm(on?"Cancel this order? The doctor's online payment will be refunded.":"Cancel this order?")){on?runApi(o,"refund","Cancelled and refunded"):upd(o,{status:"cancelled"},"Order cancelled")}}} style={{...T.btnO,...T.btnSm,color:T.err,borderColor:T.err}}>Cancel</button>
       </div>}
     </div>)}
   </ShopSheet>;
@@ -2864,7 +2956,14 @@ function AdminShop({products,allUsers,settings,setSettings,sh,loadData,au}){
   const[fee,setFee]=useState(String(settings.feePct??0));
   const[ovV,setOvV]=useState("");const[ovP,setOvP]=useState("");
   const[stF,setStF]=useState("all");
-  useEffect(()=>{fbGetAll("shopOrders","createdAt","desc",500).then(setOrders)},[]);
+  const[onl,setOnl]=useState(String(settings.onlinePct??0));
+  const reload=()=>fbGetAll("shopOrders","createdAt","desc",500).then(setOrders);
+  useEffect(()=>{reload()},[]); // eslint-disable-line
+  useEffect(()=>{setOnl(String(settings.onlinePct??0))},[settings.onlinePct]);
+  const adm=async(o,action,confirmMsg,okMsg)=>{if(!window.confirm(confirmMsg))return;try{await payApi(action,{orderId:o.id});sh("✓ "+okMsg);reload()}catch(e){sh(e.message)}};
+  const sweep=async()=>{try{const r=await payApi("sweep");sh("Released "+r.released+" payout(s). Still on hold: "+r.held+(r.errors&&r.errors.length?". Issues: "+r.errors.join("; "):""));reload()}catch(e){sh(e.message)}};
+  const heldOrders=(orders||[]).filter(o=>o.payMode==="razorpay_route"&&o.settlement==="held");
+  const disputed=heldOrders.filter(o=>o.disputed);
   useEffect(()=>{setFee(String(settings.feePct??0))},[settings.feePct]);
   const pending=products.filter(p=>p.shopStatus==="pending"&&p.shopOn&&p.active!==false);
   const approved=products.filter(p=>shopOk(p)||(p.shopStatus==="approved"&&p.active!==false));
@@ -2890,11 +2989,17 @@ function AdminShop({products,allUsers,settings,setSettings,sh,loadData,au}){
 
     <div style={{...T.card,marginBottom:14}}>
       <div style={{fontWeight:700,color:T.teal,marginBottom:4}}>⚙️ Platform fee</div>
-      <div style={{fontSize:".74rem",color:T.mute,marginBottom:10}}>Charged on the order subtotal (before GST). Applies to new orders only; old orders keep the % they were placed with. Payment is currently made by the doctor directly to the supplier, so this is tracked as “fee due from supplier”.</div>
+      <div style={{fontSize:".74rem",color:T.mute,marginBottom:10}}>Charged on the order subtotal (before GST). Applies to new orders only; old orders keep the % they were placed with. For orders paid ONLINE the fee is kept automatically (the supplier receives total minus fee). For orders paid directly to the supplier it is tracked as “fee due from supplier”.</div>
       <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
         <span style={{fontSize:".82rem"}}>Default fee</span>
         <input value={fee} onChange={e=>setFee(e.target.value)} inputMode="decimal" style={{...T.inp,width:80,textAlign:"center"}}/><span>%</span>
         <button onClick={()=>{const n=Math.min(100,Math.max(0,Number(fee)||0));saveSettings({...settings,feePct:n})}} style={{...T.btn,...T.btnSm}}>Save</button>
+      </div>
+      <div style={{marginTop:12,fontSize:".76rem",fontWeight:600,color:T.txt2}}>Online payment charge (deducted from the supplier on ONLINE orders)</div>
+      <div style={{fontSize:".7rem",color:T.mute,margin:"2px 0 6px"}}>Razorpay charges SKINARIO about 2% + GST on every online payment (plus ~0.25% for Route transfers). With a 0% platform fee you would lose money on each online order. Set a % here to pass this cost to the supplier (about 2.5 covers it). Applied on the order total incl. GST.</div>
+      <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+        <input value={onl} onChange={e=>setOnl(e.target.value)} inputMode="decimal" style={{...T.inp,width:80,textAlign:"center"}}/><span>%</span>
+        <button onClick={()=>{const n=Math.min(20,Math.max(0,Number(onl)||0));saveSettings({...settings,onlinePct:n})}} style={{...T.btn,...T.btnSm}}>Save</button>
       </div>
       <div style={{marginTop:12,fontSize:".76rem",fontWeight:600,color:T.txt2}}>Per-supplier override</div>
       <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:6}}>
@@ -2905,6 +3010,24 @@ function AdminShop({products,allUsers,settings,setSettings,sh,loadData,au}){
       {Object.keys(settings.vendorFee||{}).length>0&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>
         {Object.entries(settings.vendorFee).map(([id,pc])=><span key={id} style={{fontSize:".72rem",background:T.tealBg,color:T.teal,padding:"4px 10px",borderRadius:999}}>{vName(id)}: <b>{pc}%</b> <span onClick={()=>{const nv={...settings.vendorFee};delete nv[id];saveSettings({...settings,vendorFee:nv})}} style={{cursor:"pointer",marginLeft:4,color:T.err}}>✕</span></span>)}
       </div>}
+    </div>
+
+    <div style={{...T.card,marginBottom:14,borderColor:disputed.length?"#e8b4ad":T.border}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:6}}>
+        <div style={{fontWeight:700,color:T.teal}}>💸 Online payouts on hold ({heldOrders.length}){disputed.length>0&&<span style={{color:T.err}}> · {disputed.length} dispute{disputed.length>1?"s":""}</span>}</div>
+        <button onClick={sweep} style={{...T.btnO,...T.btnSm}}>Run payout sweep</button>
+      </div>
+      <div style={{fontSize:".72rem",color:T.mute,marginBottom:6}}>Money paid online sits with Razorpay until delivery. It is released when the doctor confirms, or automatically 72 hours after delivery (daily sweep), unless a problem is reported.</div>
+      {!heldOrders.length?<div style={{fontSize:".8rem",color:T.mute}}>Nothing on hold.</div>:heldOrders.map(o=><div key={o.id} style={{padding:"8px 0",borderTop:"1px solid #f1ece0",fontSize:".78rem"}}>
+        <div style={{display:"flex",justifyContent:"space-between",gap:6,flexWrap:"wrap"}}><b style={{color:T.teal}}>{o.orderNo}</b><span><StChip k={o.status}/></span></div>
+        <div style={{color:T.txt2}}>{o.buyerName} → {o.vendorName||vName(o.vendorId)} · paid {rupee(o.total)} · payout {rupee(o.vendorNet)}</div>
+        {o.disputed&&<div style={{color:T.err,margin:"2px 0"}}>⚠️ {o.disputeReason}</div>}
+        {!o.disputed&&o.releaseAfter&&<div style={{color:T.mute}}>Auto-release {new Date(tsMs(o.releaseAfter)).toLocaleDateString("en-IN")}</div>}
+        <div style={{display:"flex",gap:6,marginTop:6,flexWrap:"wrap"}}>
+          <button onClick={()=>adm(o,"release","Release "+rupee(o.vendorNet)+" to "+(o.vendorName||"the supplier")+"?","Payout released")} style={{...T.btn,...T.btnSm}}>Release to supplier</button>
+          <button onClick={()=>adm(o,"refund","Refund "+rupee(o.total)+" to the doctor and cancel this order?","Refunded")} style={{...T.btnO,...T.btnSm,color:T.err,borderColor:T.err}}>Refund doctor</button>
+        </div>
+      </div>)}
     </div>
 
     <div style={{...T.card,marginBottom:14}}>
@@ -2939,7 +3062,7 @@ function AdminShop({products,allUsers,settings,setSettings,sh,loadData,au}){
       {orders===null?<div style={{color:T.mute,fontSize:".8rem"}}>Loading…</div>:!shown.length?<div style={{color:T.mute,fontSize:".8rem"}}>No orders.</div>:shown.map(o=><div key={o.id} style={{padding:"8px 0",borderTop:"1px solid #f1ece0",fontSize:".78rem"}}>
         <div style={{display:"flex",justifyContent:"space-between",gap:6,flexWrap:"wrap",alignItems:"center"}}><b style={{color:T.teal}}>{o.orderNo}</b><span style={{display:"flex",gap:5}}><StChip k={o.status}/><PayChip o={o}/></span></div>
         <div style={{color:T.txt2}}>{o.buyerName} → {o.vendorName||vName(o.vendorId)} · {(o.items||[]).map(i=>i.name+" ×"+i.qty).join(", ")}</div>
-        <div style={{color:T.mute}}>{rupee(o.total)} · fee {o.feePct||0}% ({rupee(o.feeAmt)}) · {tsMs(o.createdAt)?new Date(tsMs(o.createdAt)).toLocaleDateString("en-IN"):o.date}</div>
+        <div style={{color:T.mute}}>{rupee(o.total)} · fee {o.feePct||0}% ({rupee(o.feeAmt)}){o.payMode==="razorpay_route"?" · online"+(o.settlement?" · "+o.settlement:""):""} · {tsMs(o.createdAt)?new Date(tsMs(o.createdAt)).toLocaleDateString("en-IN"):o.date}</div>
       </div>)}
     </div>
   </div>;
@@ -12014,7 +12137,7 @@ ${forDownload
               </div>
               {!isInst&&<div style={{border:"1px solid #E8D5A6",background:T.goldBg,borderRadius:10,padding:12}}>
                 <label style={{display:"flex",gap:8,alignItems:"center",fontWeight:700,fontSize:".84rem",color:T.teal,cursor:"pointer"}}><input type="checkbox" checked={!!prodForm.shopOn} onChange={e=>setProdForm(p=>({...p,shopOn:e.target.checked}))}/>🛒 Sell this product online (cart)</label>
-                <div style={{fontSize:".7rem",color:T.mute,margin:"4px 0 0"}}>Verified doctors can add it to a cart and order. The SKINARIO team approves each product first. Doctors pay <b>you</b> directly. Current platform fee: <b>{feeFor(shopSettings,au.uid)}%</b>.</div>
+                <div style={{fontSize:".7rem",color:T.mute,margin:"4px 0 0"}}>Verified doctors can add it to a cart and order. The SKINARIO team approves each product first. Doctors pay you online (if you connected online payments in Supplier orders) or directly. Current platform fee: <b>{feeFor(shopSettings,au.uid)}%</b>.</div>
                 {prodForm.shopOn&&<div style={{display:"grid",gap:8,marginTop:10}}>
                   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
                     <input value={prodForm.shopPrice||""} onChange={e=>setProdForm(p=>({...p,shopPrice:e.target.value.replace(/[^0-9.]/g,"")}))} placeholder="Selling price ₹ (excl. GST) *" inputMode="decimal" style={T.inp}/>

@@ -12,6 +12,7 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
+import { sweepRelease } from "./pay.js";
 
 export const config = { maxDuration: 60 };
 
@@ -175,6 +176,14 @@ export default async function handler(req, res) {
       const ev = await scoutEvents(db, today);
       lines.push(`📅 Event scout: ${ev.added} new suggestion(s) waiting for your approval (Admin → Events → Suggested). ${ev.dupes} duplicate(s) skipped.` + (ev.errors.length ? `<br>⚠️ ${ev.errors.join(" | ").replace(/</g, "&lt;")}` : ""));
     }
+
+    // Marketplace: release supplier payouts whose 72h hold after delivery is over (skips disputed orders)
+    try {
+      if (process.env.RAZORPAY_KEY_ID) {
+        const sw = await sweepRelease(db);
+        lines.push(`💸 Supplier payouts released today: ${sw.released} · still on hold: ${sw.held}` + (sw.errors.length ? `<br>⚠️ ${sw.errors.join(" | ").replace(/</g, "&lt;")}` : ""));
+      }
+    } catch (e) { lines.push(`⚠️ Payout sweep failed: <code>${String(e.message || e).slice(0, 300).replace(/</g, "&lt;")}</code>`); }
 
     const users = await db.collection("users").count().get();
     lines.push(`👥 Total members: ${users.data().count}`);
