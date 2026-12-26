@@ -3048,6 +3048,18 @@ export default function App(){
   const[myLedger,setMyLedger]=useState([]); // current user's points-earning history
   const[igPost,setIgPost]=useState(null); // {item, type} when admin opens IG post generator
   const[waPost,setWaPost]=useState(null); // quiz object when admin opens the WhatsApp post builder
+  // Android app: open shared skinario.app links inside the app (does nothing on the website)
+  useEffect(()=>{
+    try{
+      const cap=window.Capacitor;
+      if(!cap||!cap.isNativePlatform||!cap.isNativePlatform())return;
+      const A=cap.Plugins&&cap.Plugins.App;
+      if(!A)return;
+      const go=(u)=>{try{const x=new URL(u);if(x.hostname.replace(/^www\./,"")!=="skinario.app")return;if(!x.search&&(x.pathname==="/"||x.pathname===""))return;const cur=window.location.pathname+window.location.search;if(cur===x.pathname+x.search)return;window.location.replace("https://skinario.app"+x.pathname+x.search+x.hash)}catch(e){}};
+      A.getLaunchUrl&&A.getLaunchUrl().then(r=>{if(r&&r.url&&!sessionStorage.getItem("sk_dl")){sessionStorage.setItem("sk_dl","1");go(r.url)}}).catch(()=>{});
+      A.addListener&&A.addListener("appUrlOpen",e=>{if(e&&e.url)go(e.url)});
+    }catch(e){}
+  },[]);
   useEffect(()=>{playNativeIntro()},[]);   // Android app launch animation (does nothing on the website)
   const[profileLedger,setProfileLedger]=useState([]); // viewed user's ledger (admin only)
   const[rankMonth,setRankMonth]=useState(todayIST_YMD().slice(0,7)); // selected month for monthly leaderboard

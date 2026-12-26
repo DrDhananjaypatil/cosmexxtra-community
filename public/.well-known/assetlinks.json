@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.skinario.community",
+      "sha256_cert_fingerprints": [
+        "15:73:59:A9:C6:B3:D1:DF:0B:0C:C3:2F:FF:6C:AF:77:C1:3A:19:E1:EF:11:70:48:24:AE:06:4C:57:14:87:B5"
+      ]
+    }
+  }
+]
