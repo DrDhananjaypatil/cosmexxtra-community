@@ -2740,6 +2740,29 @@ function PartnerMarquee({allUsers,vendorApplications,sponsorPlacements,onOpen}){
 
 
 // ═══ ANDROID APP LAUNCH ANIMATION — plays once per app start, only inside the installed Android app ═══
+// ── "Get the Android app" pop-up. Shows only to Android visitors in a normal browser (never inside the app, never on iPhone/desktop).
+const APK_URL="/skinario.apk";
+function showApkPrompt(){
+  try{
+    if(typeof window==="undefined"||typeof document==="undefined")return;
+    if(!/Android/i.test(navigator.userAgent||""))return;
+    if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())return;
+    if(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)return;
+    let last=0;try{last=+localStorage.getItem("sk_apk_dismiss")||0}catch(e){}
+    if(Date.now()-last<14*86400000)return;
+    if(document.getElementById("sk-apk"))return;
+    const st=document.createElement("style");
+    st.textContent=".sk-apk-bg{position:fixed;inset:0;z-index:100000;background:rgba(30,0,10,.55);display:flex;align-items:flex-end;justify-content:center;padding:14px;animation:skApkF .3s ease}@keyframes skApkF{from{opacity:0}to{opacity:1}}.sk-apk{width:100%;max-width:420px;background:#fff;border-radius:20px;border:2px solid #C6A15B;box-shadow:0 10px 40px rgba(0,0,0,.4);padding:20px 18px 16px;font-family:system-ui,sans-serif;text-align:center;animation:skApkU .35s ease}@keyframes skApkU{from{transform:translateY(40px)}to{transform:none}}.sk-apk img{height:64px;width:auto}.sk-apk h3{margin:8px 0 4px;color:#370011;font-family:Georgia,serif;font-size:1.2rem;letter-spacing:1px}.sk-apk p{margin:0 0 12px;color:#555;font-size:.85rem;line-height:1.45}.sk-apk a.go{display:block;background:linear-gradient(135deg,#4a0a1e,#370011);color:#F1E2B8;text-decoration:none;font-weight:700;padding:13px;border-radius:12px;font-size:.95rem;border:1px solid #C6A15B}.sk-apk button{background:none;border:0;color:#888;font-size:.8rem;margin-top:10px;padding:6px;cursor:pointer}.sk-apk small{display:block;margin-top:10px;color:#999;font-size:.7rem;line-height:1.4}";
+    document.head.appendChild(st);
+    const d=document.createElement("div");d.id="sk-apk";d.className="sk-apk-bg";
+    d.innerHTML='<div class="sk-apk"><img src="/logo-emblem.png" alt=""><h3>SKINARIO App</h3><p>Get the SKINARIO Android app for a faster, full-screen experience with one-tap Google sign-in.</p><a class="go" href="'+APK_URL+'" download="SKINARIO.apk">⬇ Download Android app</a><button type="button" id="sk-apk-x">Not now</button><small>After downloading, open the file and tap Install. If Android asks, allow installs from this browser once.</small></div>';
+    const close=()=>{try{localStorage.setItem("sk_apk_dismiss",String(Date.now()))}catch(e){}d.remove()};
+    d.addEventListener("click",e=>{if(e.target===d)close()});
+    document.body.appendChild(d);
+    document.getElementById("sk-apk-x").onclick=close;
+    d.querySelector("a.go").addEventListener("click",()=>{try{localStorage.setItem("sk_apk_dismiss",String(Date.now()))}catch(e){}setTimeout(()=>d.remove(),600)});
+  }catch(e){}
+}
 function playNativeIntro(){
   try{
     const cap=window.Capacitor;
@@ -3060,6 +3083,7 @@ export default function App(){
       A.addListener&&A.addListener("appUrlOpen",e=>{if(e&&e.url)go(e.url)});
     }catch(e){}
   },[]);
+  useEffect(()=>{const t=setTimeout(showApkPrompt,6000);return()=>clearTimeout(t)},[]);   // Android browser visitors: offer the APK
   useEffect(()=>{playNativeIntro()},[]);   // Android app launch animation (does nothing on the website)
   const[profileLedger,setProfileLedger]=useState([]); // viewed user's ledger (admin only)
   const[rankMonth,setRankMonth]=useState(todayIST_YMD().slice(0,7)); // selected month for monthly leaderboard
