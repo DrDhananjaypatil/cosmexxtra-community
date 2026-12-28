@@ -100,6 +100,19 @@ service cloud.firestore {
         || (resource.data.get('hprVerified', false) != true
             && request.resource.data.get('hprVerified', false) != true);
     }
+    // Discount approval limit set PER PERSON by the owner (staff record field discountApproveMaxPct; blank = role default).
+    // Only the clinic owner (or the Developer team) may change that field, so nobody can raise their own limit.
+    function staffApproveCapChangeAllowed(clinicId) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['discountApproveMaxPct'])
+        || isClinicOwnerRole(clinicId);
+    }
+    // True when the signed-in approver has an owner-set personal limit that covers this request's percentage.
+    function withinPersonalApproveCap(clinicId, pct) {
+      return isClinicStaff(clinicId)
+        && clinicStaffDoc(clinicId).get('discountApproveMaxPct', null) is number
+        && pct <= clinicStaffDoc(clinicId).get('discountApproveMaxPct', null)
+        && (clinicRoleIn(clinicId, ['owner', 'admin', 'director', 'center-head']) || approverListed(clinicId, 'discount'));
+    }
     function hasClinicPermission(clinicId, module, action) {
       // isAdmin() first so it short-circuits before touching
       // clinicStaffDoc() — the Developer team usually isn't a staff
@@ -843,7 +856,7 @@ service cloud.firestore {
         //   • admin: anything.
         // HPR ID lock: see staffHprChangeAllowed() in the helpers above.
         allow update: if isAdmin()
-          || (staffHprChangeAllowed() && (
+          || (staffHprChangeAllowed() && staffApproveCapChangeAllowed(clinicId) && (
                (hasClinicPermission(clinicId, 'staffMgmt', 'edit')
                 && (isClinicOwnerRole(clinicId)
                     || (request.auth.uid != staffUid
@@ -1279,6 +1292,8 @@ service cloud.firestore {
           || (clinicRoleIn(clinicId, ['center-head']) && resource.data.get('requestedPct', 0) <= 50)
           || (clinicRoleIn(clinicId, ['admin', 'director']) && resource.data.get('requestedPct', 0) <= 25)
           || (approverListed(clinicId, 'discount') && resource.data.get('requestedPct', 0) <= 25)
+          // a person the owner gave their own approval limit (Manage Staff → Permissions → Max discount % they can approve)
+          || withinPersonalApproveCap(clinicId, resource.data.get('requestedPct', 0))
           || (clinicRoleIn(clinicId, ['owner', 'admin', 'center-head'])
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['patientId', 'mergedFromPatientId', 'updatedAt']));
         allow delete: if isAdmin();
